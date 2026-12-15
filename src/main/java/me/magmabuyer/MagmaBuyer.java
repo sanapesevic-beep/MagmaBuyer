@@ -36,24 +36,26 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
     private final Map<Material, Double> farmItems = new LinkedHashMap<>();
     private final Map<Material, Double> mobItems = new LinkedHashMap<>();
     private final Map<Material, Double> allPrices = new HashMap<>();
+    private final Map<Material, String> ruNames = new HashMap<>();
 
     private final String PREFIX = ChatColor.translateAlternateColorCodes('&', "&6&lMAGMA &8» &f");
     private final String TITLE_MAIN = ChatColor.translateAlternateColorCodes('&', "&4&lMagma &8| &0Скупщик ресурсов");
     private final String TITLE_CATS = ChatColor.translateAlternateColorCodes('&', "&4&lMagma &8| &0Ассортимент");
     private final String TITLE_SHOP = ChatColor.translateAlternateColorCodes('&', "&4&lMagma &8| &0Баер-Шоп");
 
-        @Override
+    @Override
     public void onEnable() {
         saveDefaultConfig();
         setupPlayersFile();
         initPrices();
+        loadCustomAssortment();
         getServer().getPluginManager().registerEvents(this, this);
 
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (!setupEconomy()) {
-                getLogger().severe("[MagmaBuyer] ВНИМАНИЕ: Экономика (CMI/Vault) не найдена! Проверь настройку Economy в CMI.");
+                getLogger().severe("[MagmaBuyer] Экономика (CMI/Vault) не найдена!");
             } else {
-                getLogger().info("[MagmaBuyer] Экономика успешно подключена (" + econ.getName() + ")!");
+                getLogger().info("[MagmaBuyer] Экономика подключена (" + econ.getName() + ")!");
             }
         }, 40L);
     }
@@ -78,105 +80,156 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         try { playersConfig.save(playersFile); } catch (IOException ignored) {}
     }
 
-    private void initPrices() {
-        mineItems.put(Material.COAL, 0.50);
-        mineItems.put(Material.COPPER_INGOT, 0.50);
-        mineItems.put(Material.IRON_INGOT, 0.80);
-        mineItems.put(Material.GOLD_INGOT, 0.80);
-        mineItems.put(Material.LAPIS_LAZULI, 0.10);
-        mineItems.put(Material.REDSTONE, 0.15);
-        mineItems.put(Material.DIAMOND, 1.00);
-        mineItems.put(Material.EMERALD, 1.00);
-        mineItems.put(Material.NETHERITE_SCRAP, 50.00);
-        mineItems.put(Material.ANCIENT_DEBRIS, 45.00);
-        mineItems.put(Material.NETHERITE_INGOT, 210.00);
-        mineItems.put(Material.AMETHYST_SHARD, 5.00);
-        mineItems.put(Material.FLINT, 1.00);
-        mineItems.put(Material.RAW_COPPER, 0.40);
-        mineItems.put(Material.RAW_IRON, 0.65);
-        mineItems.put(Material.RAW_GOLD, 0.65);
-                mineItems.put(Material.RAW_COPPER_BLOCK, 3.60);
-        mineItems.put(Material.RAW_IRON_BLOCK, 5.85);
-        mineItems.put(Material.RAW_GOLD_BLOCK, 5.85);
+    private void reg(Map<Material, Double> cat, Material mat, String name, double price) {
+        cat.put(mat, price);
+        ruNames.put(mat, name);
+        allPrices.put(mat, price);
+    }
 
-        blockItems.put(Material.STONE, 0.10);
-        blockItems.put(Material.COBBLESTONE, 0.10);
-        blockItems.put(Material.ANDESITE, 0.25);
-        blockItems.put(Material.DIORITE, 0.25);
-        blockItems.put(Material.GRANITE, 0.25);
-        blockItems.put(Material.COBBLED_DEEPSLATE, 0.15);
-        blockItems.put(Material.DEEPSLATE, 0.15);
-        blockItems.put(Material.TUFF, 0.25);
-        blockItems.put(Material.CALCITE, 0.50);
-        blockItems.put(Material.DRIPSTONE_BLOCK, 1.00);
-        blockItems.put(Material.POINTED_DRIPSTONE, 1.00);
-        blockItems.put(Material.OBSIDIAN, 5.00);
-        blockItems.put(Material.END_STONE, 0.50);
-        blockItems.put(Material.GRASS_BLOCK, 0.25);
-        blockItems.put(Material.DIRT, 0.15);
-        blockItems.put(Material.GRAVEL, 0.10);
-        blockItems.put(Material.SAND, 0.30);
-        blockItems.put(Material.SOUL_SAND, 0.50);
-        blockItems.put(Material.SOUL_SOIL, 0.70);
-        Material[] logs = {Material.OAK_LOG, Material.SPRUCE_LOG, Material.BIRCH_LOG, Material.JUNGLE_LOG,
-                Material.ACACIA_LOG, Material.DARK_OAK_LOG, Material.MANGROVE_LOG, Material.CHERRY_LOG,
-                Material.CRIMSON_STEM, Material.WARPED_STEM};
-        for (Material log : logs) blockItems.put(log, 1.00);
+    private Map<Material, Double> getCategoryMap(String cat) {
+        return switch (cat.toLowerCase()) {
+            case "mine", "шахта" -> mineItems;
+            case "blocks", "блоки" -> blockItems;
+            case "farm", "растительность" -> farmItems;
+            case "mobs", "мобы" -> mobItems;
+            default -> null;
+        };
+    }
 
-        farmItems.put(Material.WHEAT, 3.00);
-        farmItems.put(Material.WHEAT_SEEDS, 0.50);
-        farmItems.put(Material.CARROT, 3.00);
-        farmItems.put(Material.POTATO, 3.00);
-        farmItems.put(Material.POISONOUS_POTATO, 35.00);
-        farmItems.put(Material.BEETROOT, 5.00);
-        farmItems.put(Material.BEETROOT_SEEDS, 1.00);
-        farmItems.put(Material.PUMPKIN, 10.00);
-        farmItems.put(Material.PUMPKIN_SEEDS, 2.00);
-        farmItems.put(Material.MELON_SLICE, 1.00);
-        farmItems.put(Material.COCOA_BEANS, 10.00);
-        farmItems.put(Material.SUGAR_CANE, 7.00);
-        farmItems.put(Material.SUGAR, 8.00);
-        farmItems.put(Material.BAMBOO, 4.00);
-        farmItems.put(Material.CACTUS, 4.00);
-        farmItems.put(Material.NETHER_WART, 4.00);
-        farmItems.put(Material.SWEET_BERRIES, 6.00);
-        farmItems.put(Material.CHORUS_FRUIT, 5.00);
-        farmItems.put(Material.KELP, 2.00);
-        farmItems.put(Material.APPLE, 50.00);
-        Material[] saplings = {Material.OAK_SAPLING, Material.SPRUCE_SAPLING, Material.BIRCH_SAPLING,
-                Material.JUNGLE_SAPLING, Material.ACACIA_SAPLING, Material.DARK_OAK_SAPLING,
-                Material.MANGROVE_PROPAGULE, Material.CHERRY_SAPLING};
-        for (Material sap : saplings) farmItems.put(sap, 2.00);
-
-        mobItems.put(Material.ROTTEN_FLESH, 5.00);
-        mobItems.put(Material.BONE, 5.00);
-        mobItems.put(Material.ARROW, 2.00);
-        mobItems.put(Material.STRING, 10.00);
-        mobItems.put(Material.SPIDER_EYE, 5.00);
-        mobItems.put(Material.GUNPOWDER, 20.00);
-        mobItems.put(Material.ENDER_PEARL, 0.50);
-        mobItems.put(Material.SLIME_BALL, 20.00);
-        mobItems.put(Material.MAGMA_CREAM, 20.00);
-        mobItems.put(Material.BLAZE_ROD, 25.00);
-        mobItems.put(Material.BREEZE_ROD, 25.00);
-        mobItems.put(Material.GHAST_TEAR, 100.00);
-        mobItems.put(Material.WITHER_SKELETON_SKULL, 50.00);
-        mobItems.put(Material.SHULKER_SHELL, 50.00);
-        mobItems.put(Material.LEATHER, 5.00);
-        mobItems.put(Material.FEATHER, 5.00);
-        mobItems.put(Material.HONEYCOMB, 50.00);
-        mobItems.put(Material.COD, 10.00);
-        mobItems.put(Material.SALMON, 10.00);
-        mobItems.put(Material.PUFFERFISH, 150.00);
-        mobItems.put(Material.TROPICAL_FISH, 150.00);
-        for (Material m : Material.values()) {
-            if (m.name().endsWith("_WOOL")) mobItems.put(m, 3.00);
+    private void loadCustomAssortment() {
+        ConfigurationSection sec = getConfig().getConfigurationSection("assortment");
+        if (sec == null) return;
+        for (String catKey : sec.getKeys(false)) {
+            Map<Material, Double> target = getCategoryMap(catKey);
+            if (target == null) continue;
+            ConfigurationSection itemsSec = sec.getConfigurationSection(catKey);
+            if (itemsSec == null) continue;
+            for (String matName : itemsSec.getKeys(false)) {
+                Material mat = Material.matchMaterial(matName);
+                if (mat == null) continue;
+                double price = itemsSec.getDouble(matName + ".price");
+                String name = itemsSec.getString(matName + ".name", mat.name());
+                reg(target, mat, name, price);
+            }
         }
+    }
+        private void initPrices() {
+        reg(mineItems, Material.COAL, "Уголь", 0.50);
+        reg(mineItems, Material.COPPER_INGOT, "Медный слиток", 0.50);
+        reg(mineItems, Material.IRON_INGOT, "Железный слиток", 0.80);
+        reg(mineItems, Material.GOLD_INGOT, "Золотой слиток", 0.80);
+        reg(mineItems, Material.LAPIS_LAZULI, "Лазурит", 0.10);
+        reg(mineItems, Material.REDSTONE, "Редстоун пыль", 0.15);
+        reg(mineItems, Material.DIAMOND, "Алмаз", 1.00);
+        reg(mineItems, Material.EMERALD, "Изумруд", 1.00);
+        reg(mineItems, Material.NETHERITE_SCRAP, "Незеритовый лом", 50.00);
+        reg(mineItems, Material.ANCIENT_DEBRIS, "Древний обломок", 45.00);
+        reg(mineItems, Material.NETHERITE_INGOT, "Незеритовый слиток", 210.00);
+        reg(mineItems, Material.AMETHYST_SHARD, "Осколок аметиста", 5.00);
+        reg(mineItems, Material.FLINT, "Кремень", 1.00);
+        reg(mineItems, Material.RAW_COPPER, "Рудная медь", 0.40);
+        reg(mineItems, Material.RAW_IRON, "Рудное железо", 0.65);
+        reg(mineItems, Material.RAW_GOLD, "Рудное золото", 0.65);
+        reg(mineItems, Material.RAW_COPPER_BLOCK, "Блок рудной меди", 3.60);
+        reg(mineItems, Material.RAW_IRON_BLOCK, "Блок рудного железа", 5.85);
+        reg(mineItems, Material.RAW_GOLD_BLOCK, "Блок рудного золота", 5.85);
 
-        allPrices.putAll(mineItems);
-        allPrices.putAll(blockItems);
-        allPrices.putAll(farmItems);
-        allPrices.putAll(mobItems);
+        reg(blockItems, Material.STONE, "Камень", 0.10);
+        reg(blockItems, Material.COBBLESTONE, "Булыжник", 0.10);
+        reg(blockItems, Material.ANDESITE, "Андезит", 0.25);
+        reg(blockItems, Material.DIORITE, "Диорит", 0.25);
+        reg(blockItems, Material.GRANITE, "Гранит", 0.25);
+        reg(blockItems, Material.COBBLED_DEEPSLATE, "Колотый глубинный сланец", 0.15);
+        reg(blockItems, Material.DEEPSLATE, "Глубинный сланец", 0.15);
+        reg(blockItems, Material.TUFF, "Туф", 0.25);
+        reg(blockItems, Material.CALCITE, "Кальцит", 0.50);
+        reg(blockItems, Material.DRIPSTONE_BLOCK, "Блок капельника", 1.00);
+        reg(blockItems, Material.POINTED_DRIPSTONE, "Капельник", 1.00);
+        reg(blockItems, Material.OBSIDIAN, "Обсидиан", 5.00);
+        reg(blockItems, Material.END_STONE, "Эндерняк", 0.50);
+        reg(blockItems, Material.GRASS_BLOCK, "Дёрн", 0.25);
+        reg(blockItems, Material.DIRT, "Земля", 0.15);
+        reg(blockItems, Material.GRAVEL, "Гравий", 0.10);
+        reg(blockItems, Material.SAND, "Песок", 0.30);
+        reg(blockItems, Material.SOUL_SAND, "Песок душ", 0.50);
+        reg(blockItems, Material.SOUL_SOIL, "Почва душ", 0.70);
+        reg(blockItems, Material.OAK_LOG, "Дубовое бревно", 1.00);
+        reg(blockItems, Material.SPRUCE_LOG, "Еловое бревно", 1.00);
+        reg(blockItems, Material.BIRCH_LOG, "Берёзовое бревно", 1.00);
+        reg(blockItems, Material.JUNGLE_LOG, "Бревно тропического дерева", 1.00);
+        reg(blockItems, Material.ACACIA_LOG, "Акациевое бревно", 1.00);
+        reg(blockItems, Material.DARK_OAK_LOG, "Бревно тёмного дуба", 1.00);
+        reg(blockItems, Material.MANGROVE_LOG, "Мангровое бревно", 1.00);
+        reg(blockItems, Material.CHERRY_LOG, "Вишнёвое бревно", 1.00);
+        reg(blockItems, Material.CRIMSON_STEM, "Багровый стебель", 1.00);
+        reg(blockItems, Material.WARPED_STEM, "Искажённый стебель", 1.00);
+
+        reg(farmItems, Material.WHEAT, "Пшеница", 3.00);
+        reg(farmItems, Material.WHEAT_SEEDS, "Семена пшеницы", 0.50);
+        reg(farmItems, Material.CARROT, "Морковь", 3.00);
+        reg(farmItems, Material.POTATO, "Картофель", 3.00);
+        reg(farmItems, Material.POISONOUS_POTATO, "Ядовитый картофель", 35.00);
+        reg(farmItems, Material.BEETROOT, "Свёкла", 5.00);
+        reg(farmItems, Material.BEETROOT_SEEDS, "Семена свёклы", 1.00);
+        reg(farmItems, Material.PUMPKIN, "Тыква", 10.00);
+        reg(farmItems, Material.PUMPKIN_SEEDS, "Семена тыквы", 2.00);
+        reg(farmItems, Material.MELON_SLICE, "Ломтик арбуза", 1.00);
+        reg(farmItems, Material.COCOA_BEANS, "Какао-бобы", 10.00);
+        reg(farmItems, Material.SUGAR_CANE, "Сахарный тростник", 7.00);
+        reg(farmItems, Material.SUGAR, "Сахар", 8.00);
+        reg(farmItems, Material.BAMBOO, "Бамбук", 4.00);
+        reg(farmItems, Material.CACTUS, "Кактус", 4.00);
+        reg(farmItems, Material.NETHER_WART, "Незер-нарост", 4.00);
+        reg(farmItems, Material.SWEET_BERRIES, "Сладкие ягоды", 6.00);
+        reg(farmItems, Material.CHORUS_FRUIT, "Плод хоруса", 5.00);
+        reg(farmItems, Material.KELP, "Ламинария", 2.00);
+        reg(farmItems, Material.APPLE, "Яблоко", 50.00);
+        reg(farmItems, Material.OAK_SAPLING, "Саженец дуба", 2.00);
+        reg(farmItems, Material.SPRUCE_SAPLING, "Саженец ели", 2.00);
+        reg(farmItems, Material.BIRCH_SAPLING, "Саженец берёзы", 2.00);
+        reg(farmItems, Material.JUNGLE_SAPLING, "Саженец тропического дерева", 2.00);
+        reg(farmItems, Material.ACACIA_SAPLING, "Саженец акации", 2.00);
+        reg(farmItems, Material.DARK_OAK_SAPLING, "Саженец тёмного дуба", 2.00);
+        reg(farmItems, Material.MANGROVE_PROPAGULE, "Мангровый отросток", 2.00);
+        reg(farmItems, Material.CHERRY_SAPLING, "Саженец вишни", 2.00);
+
+        reg(mobItems, Material.ROTTEN_FLESH, "Гнилая плоть", 5.00);
+        reg(mobItems, Material.BONE, "Кость", 5.00);
+        reg(mobItems, Material.ARROW, "Стрела", 2.00);
+        reg(mobItems, Material.STRING, "Нить", 10.00);
+        reg(mobItems, Material.SPIDER_EYE, "Паучий глаз", 5.00);
+        reg(mobItems, Material.GUNPOWDER, "Порох", 20.00);
+        reg(mobItems, Material.ENDER_PEARL, "Эндер-жемчуг", 0.50);
+        reg(mobItems, Material.SLIME_BALL, "Сгусток слизи", 20.00);
+        reg(mobItems, Material.MAGMA_CREAM, "Сгусток магмы", 20.00);
+        reg(mobItems, Material.BLAZE_ROD, "Огненный стержень", 25.00);
+        reg(mobItems, Material.BREEZE_ROD, "Вихревой стержень", 25.00);
+        reg(mobItems, Material.GHAST_TEAR, "Слеза гаста", 100.00);
+        reg(mobItems, Material.WITHER_SKELETON_SKULL, "Череп визер-скелета", 50.00);
+        reg(mobItems, Material.SHULKER_SHELL, "Панцирь шалкера", 50.00);
+        reg(mobItems, Material.LEATHER, "Кожа", 5.00);
+        reg(mobItems, Material.FEATHER, "Перо", 5.00);
+        reg(mobItems, Material.HONEYCOMB, "Пчелиные соты", 50.00);
+        reg(mobItems, Material.COD, "Сырая треска", 10.00);
+        reg(mobItems, Material.SALMON, "Сырой лосось", 10.00);
+        reg(mobItems, Material.PUFFERFISH, "Иглобрюх", 150.00);
+        reg(mobItems, Material.TROPICAL_FISH, "Тропическая рыба", 150.00);
+        reg(mobItems, Material.WHITE_WOOL, "Белая шерсть", 3.00);
+        reg(mobItems, Material.ORANGE_WOOL, "Оранжевая шерсть", 3.00);
+        reg(mobItems, Material.MAGENTA_WOOL, "Пурпурная шерсть", 3.00);
+        reg(mobItems, Material.LIGHT_BLUE_WOOL, "Голубая шерсть", 3.00);
+        reg(mobItems, Material.YELLOW_WOOL, "Жёлтая шерсть", 3.00);
+        reg(mobItems, Material.LIME_WOOL, "Лаймовая шерсть", 3.00);
+        reg(mobItems, Material.PINK_WOOL, "Розовая шерсть", 3.00);
+        reg(mobItems, Material.GRAY_WOOL, "Серая шерсть", 3.00);
+        reg(mobItems, Material.LIGHT_GRAY_WOOL, "Светло-серая шерсть", 3.00);
+        reg(mobItems, Material.CYAN_WOOL, "Бирюзовая шерсть", 3.00);
+        reg(mobItems, Material.PURPLE_WOOL, "Фиолетовая шерсть", 3.00);
+        reg(mobItems, Material.BLUE_WOOL, "Синяя шерсть", 3.00);
+        reg(mobItems, Material.BROWN_WOOL, "Коричневая шерсть", 3.00);
+        reg(mobItems, Material.GREEN_WOOL, "Зелёная шерсть", 3.00);
+        reg(mobItems, Material.RED_WOOL, "Красная шерсть", 3.00);
+        reg(mobItems, Material.BLACK_WOOL, "Чёрная шерсть", 3.00);
     }
 
     private int getUpgradeLevel(UUID uuid) { return playersConfig.getInt(uuid + ".level", 0); }
@@ -234,9 +287,6 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
 
     public void openCategoriesMenu(Player p) {
         Inventory inv = Bukkit.createInventory(null, 27, TITLE_CATS);
-        ItemStack glass = createItem(Material.BLACK_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 27; i++) inv.setItem(i, glass);
-
         inv.setItem(10, createItem(Material.DIAMOND_PICKAXE, "&6&lШахта", "&7Руды, слитки, самоцветы", "&eНажмите, чтобы открыть"));
         inv.setItem(12, createItem(Material.MAGMA_BLOCK, "&c&lБлоки", "&7Камень, земля, дерево, обсидиан", "&eНажмите, чтобы открыть"));
         inv.setItem(14, createItem(Material.WHEAT, "&a&lРастительность", "&7Урожай, семена, саженцы", "&eНажмите, чтобы открыть"));
@@ -253,8 +303,9 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             if (slot >= 45) break;
             double base = entry.getValue();
             double withMult = Math.round((base * mult) * 100.0) / 100.0;
+            String displayName = ruNames.getOrDefault(entry.getKey(), entry.getKey().name());
             inv.setItem(slot++, createItem(entry.getKey(),
-                    "&6" + entry.getKey().name(),
+                    "&6" + displayName,
                     "&7Базовая цена: &a" + base + " монет",
                     "&7С вашим множителем (" + mult + "x): &e" + withMult + " монет"));
         }
@@ -265,7 +316,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
     public void openBuyerShop(Player p) {
         Inventory inv = Bukkit.createInventory(null, 54, TITLE_SHOP);
         int points = getPoints(p.getUniqueId());
-        boolean isAdmin = p.hasPermission("magmabuyer.admin");
+        boolean isAdmin = p.isOp() || p.hasPermission("magmabuyer.admin");
 
         ConfigurationSection sec = getConfig().getConfigurationSection("shop");
         if (sec != null) {
@@ -422,9 +473,8 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
                 inv.setItem(i, null);
             }
         }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
+                }
+                                  @EventHandler(priority = EventPriority.LOWEST)
     public void onCommandPreprocess(PlayerCommandPreprocessEvent e) {
         String msg = e.getMessage().trim();
         String[] args = msg.split(" ");
@@ -436,11 +486,77 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             return;
         }
 
+        if (cmd.equals("/buyeradd")) {
+            e.setCancelled(true);
+            Player p = e.getPlayer();
+            if (!p.isOp() && !p.hasPermission("magmabuyer.admin")) {
+                p.sendMessage(PREFIX + color("&cНужны права OP!"));
+                return;
+            }
+            if (args.length < 3) {
+                p.sendMessage(PREFIX + color("&cИспользование: /buyeradd <mine|blocks|farm|mobs> <цена> [название]"));
+                return;
+            }
+            Map<Material, Double> target = getCategoryMap(args[1]);
+            if (target == null) {
+                p.sendMessage(PREFIX + color("&cКатегории: mine (шахта), blocks (блоки), farm (растительность), mobs (мобы)"));
+                return;
+            }
+            ItemStack hand = p.getInventory().getItemInMainHand();
+            if (hand.getType() == Material.AIR) {
+                p.sendMessage(PREFIX + color("&cВозьмите предмет в руку!"));
+                return;
+            }
+            double price;
+            try {
+                price = Double.parseDouble(args[2]);
+            } catch (NumberFormatException ex) {
+                p.sendMessage(PREFIX + color("&cУкажите цену числом (например: 15.5)!"));
+                return;
+            }
+            String customName = args.length >= 4 ? String.join(" ", Arrays.copyOfRange(args, 3, args.length)) : hand.getType().name();
+            String catKey = args[1].toLowerCase();
+
+            reg(target, hand.getType(), customName, price);
+            getConfig().set("assortment." + catKey + "." + hand.getType().name() + ".price", price);
+            getConfig().set("assortment." + catKey + "." + hand.getType().name() + ".name", customName);
+            saveConfig();
+            p.sendMessage(PREFIX + color("&aПредмет &6" + customName + " &aдобавлен в категорию &e" + catKey + " &aза &6" + price + " монет&a!"));
+            return;
+        }
+
+        if (cmd.equals("/buyerremove")) {
+            e.setCancelled(true);
+            Player p = e.getPlayer();
+            if (!p.isOp() && !p.hasPermission("magmabuyer.admin")) {
+                p.sendMessage(PREFIX + color("&cНужны права OP!"));
+                return;
+            }
+            ItemStack hand = p.getInventory().getItemInMainHand();
+            if (hand.getType() == Material.AIR) {
+                p.sendMessage(PREFIX + color("&cВозьмите предмет в руку!"));
+                return;
+            }
+            Material mat = hand.getType();
+            mineItems.remove(mat);
+            blockItems.remove(mat);
+            farmItems.remove(mat);
+            mobItems.remove(mat);
+            allPrices.remove(mat);
+            ruNames.remove(mat);
+            for (String c : List.of("mine", "blocks", "farm", "mobs", "шахта", "блоки", "растительность", "мобы")) {
+                getConfig().set("assortment." + c + "." + mat.name(), null);
+            }
+            saveConfig();
+            p.sendMessage(PREFIX + color("&aПредмет &6" + mat.name() + " &aудалён из скупщика и ассортимента!"));
+            return;
+        }
+
         if (cmd.equals("/buyershop")) {
             e.setCancelled(true);
             Player p = e.getPlayer();
-            if (!p.hasPermission("magmabuyer.admin")) {
-                p.sendMessage(PREFIX + color("&cУ вас нет прав!"));
+            if (!p.isOp() && !p.hasPermission("magmabuyer.admin")) {
+                p.sendMessage(PREFIX + color("&cНужны права OP!"));
                 return;
             }
             if (args.length >= 3 && args[1].equalsIgnoreCase("add")) {
