@@ -5,17 +5,16 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
-import org.bukkit.command.Command;
-import org.bukkit.command.CommandExecutor;
-import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -26,7 +25,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.*;
 
-public class MagmaBuyer extends JavaPlugin implements Listener, CommandExecutor {
+public class MagmaBuyer extends JavaPlugin implements Listener {
 
     private Economy econ;
     private File playersFile;
@@ -55,8 +54,6 @@ public class MagmaBuyer extends JavaPlugin implements Listener, CommandExecutor 
         initPrices();
 
         getServer().getPluginManager().registerEvents(this, this);
-        getCommand("buyer").setExecutor(this);
-        getCommand("buyershop").setExecutor(this);
         getLogger().info("[MagmaBuyer] Скупщик для сервера Magma успешно запущен!");
     }
 
@@ -97,7 +94,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener, CommandExecutor 
         mineItems.put(Material.RAW_COPPER, 0.40);
         mineItems.put(Material.RAW_IRON, 0.65);
         mineItems.put(Material.RAW_GOLD, 0.65);
-              mineItems.put(Material.RAW_COPPER_BLOCK, 3.60);
+                mineItems.put(Material.RAW_COPPER_BLOCK, 3.60);
         mineItems.put(Material.RAW_IRON_BLOCK, 5.85);
         mineItems.put(Material.RAW_GOLD_BLOCK, 5.85);
 
@@ -185,7 +182,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener, CommandExecutor 
     private double getMultiplier(UUID uuid) { return Math.round((1.0 + (getUpgradeLevel(uuid) * 0.1)) * 10.0) / 10.0; }
     private int getPoints(UUID uuid) { return playersConfig.getInt(uuid + ".points", 0); }
     private void addPoints(UUID uuid, int amount) { playersConfig.set(uuid + ".points", getPoints(uuid) + amount); savePlayers(); }
-      public void openMainMenu(Player p) {
+        public void openMainMenu(Player p) {
         Inventory inv = Bukkit.createInventory(null, 54, TITLE_MAIN);
         UUID uuid = p.getUniqueId();
         double mult = getMultiplier(uuid);
@@ -267,6 +264,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener, CommandExecutor 
     public void openBuyerShop(Player p) {
         Inventory inv = Bukkit.createInventory(null, 54, TITLE_SHOP);
         int points = getPoints(p.getUniqueId());
+        boolean isAdmin = p.hasPermission("magmabuyer.admin");
 
         ConfigurationSection sec = getConfig().getConfigurationSection("shop");
         if (sec != null) {
@@ -283,6 +281,9 @@ public class MagmaBuyer extends JavaPlugin implements Listener, CommandExecutor 
                     lore.add(color("&7Цена: &e" + cost + " очков Magma"));
                     lore.add(color("&7Ваши очки: &f" + points));
                     lore.add(color(points >= cost ? "&aНажмите, чтобы купить!" : "&cНедостаточно очков!"));
+                    if (isAdmin) {
+                        lore.add(color("&8[Админ] Слот #" + slot + " (/buyershop remove " + slot + ")"));
+                    }
                     meta.setLore(lore);
                     display.setItemMeta(meta);
                     inv.setItem(slot, display);
@@ -292,7 +293,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener, CommandExecutor 
         inv.setItem(49, createItem(Material.ARROW, "&cНазад в скупщика Magma"));
         p.openInventory(inv);
     }
-      @EventHandler
+        @EventHandler
     public void onInventoryClick(InventoryClickEvent e) {
         if (!(e.getWhoClicked() instanceof Player p)) return;
         String title = e.getView().getTitle();
@@ -422,52 +423,78 @@ public class MagmaBuyer extends JavaPlugin implements Listener, CommandExecutor 
         }
     }
 
-    @Override
-    public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
-        if (!(sender instanceof Player p)) return true;
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onCommandPreprocess(PlayerCommandPreprocessEvent e) {
+        String msg = e.getMessage().trim();
+        String[] args = msg.split(" ");
+        String cmd = args[0].toLowerCase();
 
-        if (cmd.getName().equalsIgnoreCase("buyer")) {
-            openMainMenu(p);
-            return true;
+        if (cmd.equals("/buyer") || cmd.equals("/b") || cmd.equals("/skup") || cmd.equals("/magmabuyer")) {
+            e.setCancelled(true);
+            openMainMenu(e.getPlayer());
+            return;
         }
 
-        if (cmd.getName().equalsIgnoreCase("buyershop")) {
-            if (args.length < 2 || !args[0].equalsIgnoreCase("add")) {
-                p.sendMessage(PREFIX + color("&cИспользование: /buyershop add <цена_в_очках> (держа предмет в руке)"));
-                return true;
+        if (cmd.equals("/buyershop")) {
+            e.setCancelled(true);
+            Player p = e.getPlayer();
+            if (!p.hasPermission("magmabuyer.admin")) {
+                p.sendMessage(PREFIX + color("&cУ вас нет прав!"));
+                return;
             }
-            ItemStack hand = p.getInventory().getItemInMainHand();
-            if (hand.getType() == Material.AIR) {
-                p.sendMessage(PREFIX + color("&cВозьмите предмет в главную руку!"));
-                return true;
-            }
-            int cost;
-            try {
-                cost = Integer.parseInt(args[1]);
-            } catch (NumberFormatException ex) {
-                p.sendMessage(PREFIX + color("&cУкажите целое число очков!"));
-                return true;
-            }
-
-            int freeSlot = -1;
-            for (int i = 0; i < 45; i++) {
-                if (!getConfig().contains("shop." + i)) {
-                    freeSlot = i;
-                    break;
+            if (args.length >= 3 && args[1].equalsIgnoreCase("add")) {
+                ItemStack hand = p.getInventory().getItemInMainHand();
+                if (hand.getType() == Material.AIR) {
+                    p.sendMessage(PREFIX + color("&cВозьмите предмет в главную руку!"));
+                    return;
                 }
-            }
-            if (freeSlot == -1) {
-                p.sendMessage(PREFIX + color("&cMagma Баер-Шоп переполнен (максимум 45 предметов)!"));
-                return true;
+                int cost;
+                try {
+                    cost = Integer.parseInt(args[2]);
+                } catch (NumberFormatException ex) {
+                    p.sendMessage(PREFIX + color("&cУкажите целое число очков!"));
+                    return;
+                }
+
+                int freeSlot = -1;
+                for (int i = 0; i < 45; i++) {
+                    if (!getConfig().contains("shop." + i)) {
+                        freeSlot = i;
+                        break;
+                    }
+                }
+                if (freeSlot == -1) {
+                    p.sendMessage(PREFIX + color("&cMagma Баер-Шоп переполнен (максимум 45 предметов)!"));
+                    return;
+                }
+
+                getConfig().set("shop." + freeSlot + ".item", hand.clone());
+                getConfig().set("shop." + freeSlot + ".cost", cost);
+                saveConfig();
+                p.sendMessage(PREFIX + color("&aПредмет добавлен в Magma Баер-Шоп (слот #" + freeSlot + ") за " + cost + " очков!"));
+                return;
             }
 
-            getConfig().set("shop." + freeSlot + ".item", hand.clone());
-            getConfig().set("shop." + freeSlot + ".cost", cost);
-            saveConfig();
-            p.sendMessage(PREFIX + color("&aПредмет добавлен в Magma Баер-Шоп (слот #" + freeSlot + ") за " + cost + " очков!"));
-            return true;
+            if (args.length >= 3 && args[1].equalsIgnoreCase("remove")) {
+                int slotToRemove;
+                try {
+                    slotToRemove = Integer.parseInt(args[2]);
+                } catch (NumberFormatException ex) {
+                    p.sendMessage(PREFIX + color("&cУкажите номер слота (от 0 до 44)!"));
+                    return;
+                }
+                if (!getConfig().contains("shop." + slotToRemove)) {
+                    p.sendMessage(PREFIX + color("&cВ слоте #" + slotToRemove + " нет предмета!"));
+                    return;
+                }
+                getConfig().set("shop." + slotToRemove, null);
+                saveConfig();
+                p.sendMessage(PREFIX + color("&aПредмет из слота #" + slotToRemove + " успешно удалён из Magma Баер-Шопа!"));
+                return;
+            }
+
+            p.sendMessage(PREFIX + color("&cИспользование: /buyershop add <цена> или /buyershop remove <слот>"));
         }
-        return true;
     }
 
     private ItemStack createItem(Material mat, String name, String... loreLines) {
@@ -486,4 +513,4 @@ public class MagmaBuyer extends JavaPlugin implements Listener, CommandExecutor 
     private String color(String s) {
         return ChatColor.translateAlternateColorCodes('&', s);
     }
-              }
+}
