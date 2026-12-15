@@ -42,19 +42,20 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
     private final String TITLE_CATS = ChatColor.translateAlternateColorCodes('&', "&4&lMagma &8| &0Ассортимент");
     private final String TITLE_SHOP = ChatColor.translateAlternateColorCodes('&', "&4&lMagma &8| &0Баер-Шоп");
 
-    @Override
+        @Override
     public void onEnable() {
-        if (!setupEconomy()) {
-            getLogger().severe("[MagmaBuyer] Vault не найден! Плагин отключается.");
-            getServer().getPluginManager().disablePlugin(this);
-            return;
-        }
         saveDefaultConfig();
         setupPlayersFile();
         initPrices();
-
         getServer().getPluginManager().registerEvents(this, this);
-        getLogger().info("[MagmaBuyer] Скупщик для сервера Magma успешно запущен!");
+
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (!setupEconomy()) {
+                getLogger().severe("[MagmaBuyer] ВНИМАНИЕ: Экономика (CMI/Vault) не найдена! Проверь настройку Economy в CMI.");
+            } else {
+                getLogger().info("[MagmaBuyer] Экономика успешно подключена (" + econ.getName() + ")!");
+            }
+        }, 40L);
     }
 
     private boolean setupEconomy() {
