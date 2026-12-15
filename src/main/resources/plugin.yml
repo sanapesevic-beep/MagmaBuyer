@@ -3,3 +3,4 @@ version: 1.0
 main: me.magmabuyer.MagmaBuyer
 api-version: '1.21'
 depend: [Vault]
+softdepend: [CMI, Essentials]
