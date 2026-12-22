@@ -32,7 +32,7 @@ import java.util.*;
 
 public class MagmaBuyer extends JavaPlugin implements Listener {
 
-    private record QuestSpec(int level, String title, String description, Material material, int amount) {}
+    private record QuestSpec(int level, String title, String description, Material material, int amount, double bonusPercent) {}
 
     private Economy econ;
     private File playersFile;
@@ -59,6 +59,9 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
     private final String TITLE_CATS = color("&4&lMagma &8| &0Ассортимент");
     private final String TITLE_SHOP = color("&4&lMagma &8| &0Баер-Шоп");
     private final String TITLE_AUTO = color("&4&lMagma &8| &0Автопродажа");
+
+    private static final double MAX_PRICE_MULTIPLIER = 5.0;
+    private static final int MAX_QUEST_LEVELS = 50;
 
     private String upgradeMode = "quests";
     private double moneyUpgradeCost = 10000.0;
@@ -231,6 +234,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         for (String key : sec.getKeys(false)) {
             try {
                 int targetLevel = Integer.parseInt(key);
+                if (targetLevel < 1 || targetLevel > MAX_QUEST_LEVELS) continue;
                 ConfigurationSection qSec = sec.getConfigurationSection(key);
                 if (qSec == null) continue;
                 Material mat = Material.matchMaterial(qSec.getString("material", ""));
@@ -238,10 +242,19 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
                 if (mat == null) continue;
                 String title = qSec.getString("title", "Уровень " + targetLevel);
                 String desc = qSec.getString("description", "Сдайте " + amount + " " + ruNames.getOrDefault(mat, mat.name()));
-                questsByLevel.put(targetLevel, new QuestSpec(targetLevel, title, desc, mat, amount));
+                double bonusPercent = Math.max(0.0, qSec.getDouble("bonus-percent", 8.0));
+                questsByLevel.put(targetLevel, new QuestSpec(targetLevel, title, desc, mat, amount, bonusPercent));
             } catch (NumberFormatException ignored) {
             }
         }
+    }
+
+    private int getMaxLevel() {
+        if ("quests".equals(upgradeMode)) {
+            int maxKey = questsByLevel.keySet().stream().mapToInt(Integer::intValue).max().orElse(0);
+            return Math.min(MAX_QUEST_LEVELS, Math.max(1, maxKey));
+        }
+        return MAX_QUEST_LEVELS;
     }
 
     private void initPricesAndPoints() {
@@ -355,7 +368,24 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         }
     }
         private int getUpgradeLevel(UUID uuid) { return playersConfig.getInt(uuid + ".level", 0); }
-    private double getMultiplier(UUID uuid) { return Math.round((1.0 + (getUpgradeLevel(uuid) * 0.1)) * 10.0) / 10.0; }
+
+    private double getMultiplier(UUID uuid) {
+        int lvl = Math.max(0, getUpgradeLevel(uuid));
+        double bonusSum = 0.0;
+        if ("quests".equals(upgradeMode) && !questsByLevel.isEmpty()) {
+            for (int i = 1; i <= lvl; i++) {
+                QuestSpec spec = questsByLevel.get(i);
+                if (spec != null) {
+                    bonusSum += Math.max(0.0, spec.bonusPercent());
+                }
+            }
+        } else {
+            bonusSum = lvl * 10.0;
+        }
+        double mult = Math.min(MAX_PRICE_MULTIPLIER, 1.0 + (bonusSum / 100.0));
+        return Math.round(mult * 100.0) / 100.0;
+    }
+
     private double getPoints(UUID uuid) { return playersConfig.getDouble(uuid + ".points", 0.0); }
     private int getQuestProgress(UUID uuid) { return playersConfig.getInt(uuid + ".quest_progress", 0); }
 
@@ -442,6 +472,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         UUID uuid = p.getUniqueId();
         double mult = getMultiplier(uuid);
         int lvl = getUpgradeLevel(uuid);
+        int maxLvl = getMaxLevel();
         double points = getPoints(uuid);
         boolean autoOn = isAutoSellEnabled(uuid);
         double evMoney = getActiveMoneyEventMult();
@@ -469,15 +500,15 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         updateSellButton(p, inv);
 
         List<String> upgLore = new ArrayList<>();
-        upgLore.add("&7Текущий уровень: &e" + lvl + " / 20");
-        upgLore.add("&7Текущий множитель: &6" + mult + "x");
+        upgLore.add("&7Текущий уровень: &e" + lvl + " / " + maxLvl);
+        upgLore.add("&7Текущий множитель: &6" + fmt.format(mult) + "x &8(макс. 5x)");
         if (evMoney > 1.0 || evPts > 1.0) {
             upgLore.add("&7Ивент: &dмонеты " + fmt.format(evMoney) + "x &8| &eочки " + fmt.format(evPts) + "x");
         }
         upgLore.add("");
 
-        if (lvl >= 20) {
-            upgLore.add("&c&lМАКСИМАЛЬНЫЙ УРОВЕНЬ (3.0x)");
+        if (lvl >= maxLvl || mult >= MAX_PRICE_MULTIPLIER) {
+            upgLore.add("&c&lМАКСИМАЛЬНЫЙ МНОЖИТЕЛЬ (5.0x)");
         } else if ("quests".equals(upgradeMode)) {
             QuestSpec spec = questsByLevel.get(lvl + 1);
             if (spec != null) {
@@ -485,6 +516,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
                 boolean ready = progress >= spec.amount();
                 upgLore.add("&7Квест: &f" + spec.title());
                 upgLore.add("&7Задача: &f" + spec.description());
+                upgLore.add("&7Награда: &a+" + fmt.format(spec.bonusPercent()) + "% &7к цене");
                 upgLore.add("&7Прогресс: &e" + progress + " / " + spec.amount());
                 upgLore.add("");
                 upgLore.add(ready ? "&aНажмите, чтобы забрать уровень!" : "&7Сдавайте нужный ресурс для прогресса.");
@@ -492,8 +524,8 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
                 upgLore.add("&7Квест для уровня " + (lvl + 1) + " не задан в config.yml.");
             }
         } else {
-            double nextMult = Math.round((mult + 0.1) * 10.0) / 10.0;
-            upgLore.add("&7Следующий уровень: &6" + nextMult + "x");
+            double nextMult = Math.min(MAX_PRICE_MULTIPLIER, Math.round((mult + 0.1) * 100.0) / 100.0);
+            upgLore.add("&7Следующий уровень: &6" + fmt.format(nextMult) + "x");
             upgLore.add("&7Стоимость улучшения: &a" + fmt.format(moneyUpgradeCost) + " монет");
             upgLore.add("");
             upgLore.add("&eНажмите, чтобы прокачать!");
@@ -538,7 +570,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
                 "&7и нажмите сюда для продажи.",
                 "",
                 "&fИтого выйдет: &6&l" + fmt.format(total) + " монет &7(" + count + " шт.)",
-                "&fТекущий множитель: &6" + mult + "x",
+                "&fТекущий множитель: &6" + fmt.format(mult) + "x",
                 "&fБонус: &e+" + fmt.format(pointsSum) + " очков Magma"));
     }
 
@@ -605,7 +637,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             inv.setItem(slot++, createItem(mat,
                     "&6" + displayName,
                     "&7Базовая цена: &a" + fmt.format(base) + " монет",
-                    "&7С вашим множителем (" + mult + "x): &e" + fmt.format(withMult) + " монет",
+                    "&7С вашим множителем (" + fmt.format(mult) + "x): &e" + fmt.format(withMult) + " монет",
                     "&7Очки за шт.: &e+" + fmt.format(pts) + " ★"));
         }
         inv.setItem(49, createItem(Material.ARROW, "&cНазад к категориям"));
@@ -752,8 +784,9 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
     private void handleUpgradeClick(Player p, Inventory topInv) {
         UUID uuid = p.getUniqueId();
         int lvl = getUpgradeLevel(uuid);
-        if (lvl >= 20) {
-            p.sendMessage(PREFIX + color("&cУ вас уже максимальный множитель 3.0x!"));
+        int maxLvl = getMaxLevel();
+        if (lvl >= maxLvl || getMultiplier(uuid) >= MAX_PRICE_MULTIPLIER) {
+            p.sendMessage(PREFIX + color("&cУ вас уже максимальный множитель 5.0x!"));
             return;
         }
 
@@ -772,7 +805,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             playersConfig.set(uuid + ".quest_progress", 0);
             savePlayers();
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
-            p.sendMessage(PREFIX + color("&aКвест выполнен! Множитель скупщика Magma повышен до &6" + getMultiplier(uuid) + "x&a!"));
+            p.sendMessage(PREFIX + color("&aКвест выполнен! Множитель скупщика Magma повышен до &6" + fmt.format(getMultiplier(uuid)) + "x&a!"));
             sellingGuiPlayers.remove(uuid);
             returnItemsToPlayer(p, topInv);
             openMainMenu(p);
@@ -787,7 +820,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         playersConfig.set(uuid + ".level", lvl + 1);
         savePlayers();
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
-        p.sendMessage(PREFIX + color("&aМножитель скупщика Magma прокачан до &6" + getMultiplier(uuid) + "x&a!"));
+        p.sendMessage(PREFIX + color("&aМножитель скупщика Magma прокачан до &6" + fmt.format(getMultiplier(uuid)) + "x&a!"));
         sellingGuiPlayers.remove(uuid);
         returnItemsToPlayer(p, topInv);
         openMainMenu(p);
@@ -832,7 +865,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
 
         p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_YES, 1f, 1f);
         p.sendMessage(PREFIX + color("&aВы продали &f" + totalItemsSold + " шт. &aна сумму &6" + fmt.format(totalMoney)
-                + " монет &7(множитель " + mult + "x)&a!"));
+                + " монет &7(множитель " + fmt.format(mult) + "x)&a!"));
         p.sendMessage(PREFIX + color("&e+" + fmt.format(totalPoints) + " очков скупщика Magma!"));
         sellingGuiPlayers.remove(p.getUniqueId());
         openMainMenu(p);
@@ -1029,7 +1062,6 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         }
         return item;
     }
-
     private String color(String s) {
         return ChatColor.translateAlternateColorCodes('&', s);
     }
