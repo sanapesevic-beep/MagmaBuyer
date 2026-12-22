@@ -1,1 +1,44 @@
+# Режим прокачки множителя: quests (квесты) или money (за монеты)
+upgrade:
+  mode: quests
+  money-cost: 10000.0
+
+# Настройки текущего ивента (меняются командой /buyerevent)
+event:
+  money-multiplier: 1.0
+  points-multiplier: 1.0
+  ends-at: 0
+
+# Квесты для прокачки уровней (с 1 по 20). Можно добавлять/менять любые.
+quests:
+  "1":
+    title: "Начало пути"
+    description: "Сдайте 64 булыжника"
+    material: COBBLESTONE
+    amount: 64
+  "2":
+    title: "Шахтёр"
+    description: "Сдайте 32 угля"
+    material: COAL
+    amount: 32
+  "3":
+    title: "Железный запас"
+    description: "Сдайте 32 железных слитка"
+    material: IRON_INGOT
+    amount: 32
+  "4":
+    title: "Золотая лихорадка"
+    description: "Сдайте 32 золотых слитка"
+    material: GOLD_INGOT
+    amount: 32
+  "5":
+    title: "Алмазная жила"
+    description: "Сдайте 16 алмазов"
+    material: DIAMOND
+    amount: 16
+
+# Дополнительные предметы (если добавляешь через /buyeradd, они появятся тут)
+assortment: {}
+
+# Товары Баер-Шопа (добавляются в игре командой /buyershop add <цена>)
 shop: {}
