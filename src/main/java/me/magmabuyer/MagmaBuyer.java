@@ -81,7 +81,6 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             }
         }, 40L);
 
-        // Каждую секунду продаём включённые предметы из инвентаря (ловит магнит и уже лежащий лут)
         autoSellTask = Bukkit.getScheduler().runTaskTimer(this, this::tickAutoSell, 20L, 20L);
     }
 
@@ -246,7 +245,6 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
     }
 
     private void initPricesAndPoints() {
-        // Шахта: 0.25 очков; исключения: 70 / 100 / 500
         reg(mineItems, Material.COAL, "Уголь", 0.50, 0.25);
         reg(mineItems, Material.COPPER_INGOT, "Медный слиток", 0.50, 0.25);
         reg(mineItems, Material.IRON_INGOT, "Железный слиток", 0.80, 0.25);
@@ -267,7 +265,6 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         reg(mineItems, Material.RAW_IRON_BLOCK, "Блок рудного железа", 5.85, 0.25);
         reg(mineItems, Material.RAW_GOLD_BLOCK, "Блок рудного золота", 5.85, 0.25);
 
-        // Блоки: 0.05 очков
         reg(blockItems, Material.STONE, "Камень", 0.10, 0.05);
         reg(blockItems, Material.COBBLESTONE, "Булыжник", 0.10, 0.05);
         reg(blockItems, Material.ANDESITE, "Андезит", 0.25, 0.05);
@@ -298,7 +295,6 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         reg(blockItems, Material.CRIMSON_STEM, "Багровый стебель", 1.00, 0.05);
         reg(blockItems, Material.WARPED_STEM, "Искажённый стебель", 1.00, 0.05);
 
-        // Фермерство: всё по 2.50 очков
         reg(farmItems, Material.WHEAT, "Пшеница", 3.00, 2.50);
         reg(farmItems, Material.WHEAT_SEEDS, "Семена пшеницы", 0.50, 2.50);
         reg(farmItems, Material.CARROT, "Морковь", 3.00, 2.50);
@@ -328,7 +324,6 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         reg(farmItems, Material.MANGROVE_PROPAGULE, "Мангровый отросток", 2.00, 2.50);
         reg(farmItems, Material.CHERRY_SAPLING, "Саженец вишни", 2.00, 2.50);
 
-        // Мобы: по 2.50 очков; эндер-жемчуг — 0.25
         reg(mobItems, Material.ROTTEN_FLESH, "Гнилая плоть", 5.00, 2.50);
         reg(mobItems, Material.BONE, "Кость", 5.00, 2.50);
         reg(mobItems, Material.ARROW, "Стрела", 2.00, 2.50);
@@ -359,8 +354,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             reg(mobItems, wool, "Шерсть", 3.00, 2.50);
         }
     }
-
-    private int getUpgradeLevel(UUID uuid) { return playersConfig.getInt(uuid + ".level", 0); }
+        private int getUpgradeLevel(UUID uuid) { return playersConfig.getInt(uuid + ".level", 0); }
     private double getMultiplier(UUID uuid) { return Math.round((1.0 + (getUpgradeLevel(uuid) * 0.1)) * 10.0) / 10.0; }
     private double getPoints(UUID uuid) { return playersConfig.getDouble(uuid + ".points", 0.0); }
     private int getQuestProgress(UUID uuid) { return playersConfig.getInt(uuid + ".quest_progress", 0); }
@@ -412,8 +406,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
                     if (item == null || item.getType() == Material.AIR) continue;
                     if (item.hasItemMeta() && item.getItemMeta().hasDisplayName()) continue;
 
-                    Material mat = item.getType(
-                                            Material mat = item.getType();
+                    Material mat = item.getType();
                     if (!isItemAutoSell(uuid, mat)) continue;
 
                     Double price = allPrices.get(mat);
@@ -587,7 +580,8 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         inv.setItem(49, createItem(Material.ARROW, "&cНазад к настройкам автопродажи"));
         p.openInventory(inv);
     }
-        public void openCategoriesMenu(Player p) {
+
+    public void openCategoriesMenu(Player p) {
         Inventory inv = Bukkit.createInventory(null, 27, TITLE_CATS);
         inv.setItem(10, createItem(Material.DIAMOND_PICKAXE, "&6&lШахта", "&7Руды, слитки, самоцветы", "&eНажмите, чтобы открыть"));
         inv.setItem(12, createItem(Material.MAGMA_BLOCK, "&c&lБлоки", "&7Камень, земля, дерево, обсидиан", "&eНажмите, чтобы открыть"));
@@ -650,8 +644,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         inv.setItem(49, createItem(Material.ARROW, "&cНазад в скупщика Magma"));
         p.openInventory(inv);
     }
-
-    @EventHandler
+        @EventHandler
     public void onInventoryDrag(InventoryDragEvent e) {
         if (e.getView().getTitle().equals(TITLE_MAIN) && e.getWhoClicked() instanceof Player p) {
             Bukkit.getScheduler().runTaskLater(this, () -> updateSellButton(p, e.getView().getTopInventory()), 1L);
@@ -844,7 +837,8 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         sellingGuiPlayers.remove(p.getUniqueId());
         openMainMenu(p);
     }
-        @EventHandler
+
+    @EventHandler
     public void onInventoryClose(InventoryCloseEvent e) {
         if (e.getView().getTitle().equals(TITLE_MAIN) && e.getPlayer() instanceof Player p) {
             sellingGuiPlayers.remove(p.getUniqueId());
