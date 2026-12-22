@@ -9,36 +9,312 @@ event:
   points-multiplier: 1.0
   ends-at: 0
 
-# Квесты для прокачки уровней (с 1 по 20). Можно добавлять/менять любые.
+# Квесты для прокачки уровней (до 50 штук).
+# Итоговый множитель цены в плагине жёстко ограничен 5.0x (+400% бонуса) и не влияет на очки.
 quests:
   "1":
-    title: "Начало пути"
+    title: "Квест 1"
     description: "Сдайте 64 булыжника"
     material: COBBLESTONE
     amount: 64
+    bonus-percent: 8
   "2":
-    title: "Шахтёр"
-    description: "Сдайте 32 угля"
-    material: COAL
-    amount: 32
+    title: "Квест 2"
+    description: "Сдайте 64 камня"
+    material: STONE
+    amount: 64
+    bonus-percent: 8
   "3":
-    title: "Железный запас"
-    description: "Сдайте 32 железных слитка"
-    material: IRON_INGOT
-    amount: 32
+    title: "Квест 3"
+    description: "Сдайте 64 земли"
+    material: DIRT
+    amount: 64
+    bonus-percent: 8
   "4":
-    title: "Золотая лихорадка"
-    description: "Сдайте 32 золотых слитка"
-    material: GOLD_INGOT
-    amount: 32
+    title: "Квест 4"
+    description: "Сдайте 64 угля"
+    material: COAL
+    amount: 64
+    bonus-percent: 8
   "5":
-    title: "Алмазная жила"
-    description: "Сдайте 16 алмазов"
+    title: "Квест 5"
+    description: "Сдайте 64 меди"
+    material: COPPER_INGOT
+    amount: 64
+    bonus-percent: 8
+  "6":
+    title: "Квест 6"
+    description: "Сдайте 64 рудной меди"
+    material: RAW_COPPER
+    amount: 64
+    bonus-percent: 8
+  "7":
+    title: "Квест 7"
+    description: "Сдайте 64 гравия"
+    material: GRAVEL
+    amount: 64
+    bonus-percent: 8
+  "8":
+    title: "Квест 8"
+    description: "Сдайте 64 песка"
+    material: SAND
+    amount: 64
+    bonus-percent: 8
+  "9":
+    title: "Квест 9"
+    description: "Сдайте 64 глубинного сланца"
+    material: DEEPSLATE
+    amount: 64
+    bonus-percent: 8
+  "10":
+    title: "Квест 10"
+    description: "Сдайте 64 железа"
+    material: IRON_INGOT
+    amount: 64
+    bonus-percent: 8
+  "11":
+    title: "Квест 11"
+    description: "Сдайте 64 золота"
+    material: GOLD_INGOT
+    amount: 64
+    bonus-percent: 8
+  "12":
+    title: "Квест 12"
+    description: "Сдайте 128 лазурита"
+    material: LAPIS_LAZULI
+    amount: 128
+    bonus-percent: 8
+  "13":
+    title: "Квест 13"
+    description: "Сдайте 128 редстоуна"
+    material: REDSTONE
+    amount: 128
+    bonus-percent: 8
+  "14":
+    title: "Квест 14"
+    description: "Сдайте 128 пшеницы"
+    material: WHEAT
+    amount: 128
+    bonus-percent: 8
+  "15":
+    title: "Квест 15"
+    description: "Сдайте 128 моркови"
+    material: CARROT
+    amount: 128
+    bonus-percent: 8
+  "16":
+    title: "Квест 16"
+    description: "Сдайте 128 картофеля"
+    material: POTATO
+    amount: 128
+    bonus-percent: 8
+  "17":
+    title: "Квест 17"
+    description: "Сдайте 128 свёклы"
+    material: BEETROOT
+    amount: 128
+    bonus-percent: 8
+  "18":
+    title: "Квест 18"
+    description: "Сдайте 128 тростника"
+    material: SUGAR_CANE
+    amount: 128
+    bonus-percent: 8
+  "19":
+    title: "Квест 19"
+    description: "Сдайте 128 бамбука"
+    material: BAMBOO
+    amount: 128
+    bonus-percent: 8
+  "20":
+    title: "Квест 20"
+    description: "Сдайте 128 кактусов"
+    material: CACTUS
+    amount: 128
+    bonus-percent: 8
+  "21":
+    title: "Квест 21"
+    description: "Сдайте 128 незер-нароста"
+    material: NETHER_WART
+    amount: 128
+    bonus-percent: 8
+  "22":
+    title: "Квест 22"
+    description: "Сдайте 128 тыкв"
+    material: PUMPKIN
+    amount: 128
+    bonus-percent: 8
+  "23":
+    title: "Квест 23"
+    description: "Сдайте 128 какао-бобов"
+    material: COCOA_BEANS
+    amount: 128
+    bonus-percent: 8
+  "24":
+    title: "Квест 24"
+    description: "Сдайте 128 ламинарии"
+    material: KELP
+    amount: 128
+    bonus-percent: 8
+  "25":
+    title: "Квест 25"
+    description: "Сдайте 128 гнилой плоти"
+    material: ROTTEN_FLESH
+    amount: 128
+    bonus-percent: 8
+  "26":
+    title: "Квест 26"
+    description: "Сдайте 128 костей"
+    material: BONE
+    amount: 128
+    bonus-percent: 8
+  "27":
+    title: "Квест 27"
+    description: "Сдайте 128 стрел"
+    material: ARROW
+    amount: 128
+    bonus-percent: 8
+  "28":
+    title: "Квест 28"
+    description: "Сдайте 128 нитей"
+    material: STRING
+    amount: 128
+    bonus-percent: 8
+  "29":
+    title: "Квест 29"
+    description: "Сдайте 128 кожи"
+    material: LEATHER
+    amount: 128
+    bonus-percent: 8
+  "30":
+    title: "Квест 30"
+    description: "Сдайте 128 перьев"
+    material: FEATHER
+    amount: 128
+    bonus-percent: 8
+  "31":
+    title: "Квест 31"
+    description: "Сдайте 64 пороха"
+    material: GUNPOWDER
+    amount: 64
+    bonus-percent: 8
+  "32":
+    title: "Квест 32"
+    description: "Сдайте 64 сгустков слизи"
+    material: SLIME_BALL
+    amount: 64
+    bonus-percent: 8
+  "33":
+    title: "Квест 33"
+    description: "Сдайте 64 сгустков магмы"
+    material: MAGMA_CREAM
+    amount: 64
+    bonus-percent: 8
+  "34":
+    title: "Квест 34"
+    description: "Сдайте 64 огненных стержня"
+    material: BLAZE_ROD
+    amount: 64
+    bonus-percent: 8
+  "35":
+    title: "Квест 35"
+    description: "Сдайте 64 вихревых стержня"
+    material: BREEZE_ROD
+    amount: 64
+    bonus-percent: 8
+  "36":
+    title: "Квест 36"
+    description: "Сдайте 128 обсидиана"
+    material: OBSIDIAN
+    amount: 128
+    bonus-percent: 8
+  "37":
+    title: "Квест 37"
+    description: "Сдайте 128 дубовых брёвен"
+    material: OAK_LOG
+    amount: 128
+    bonus-percent: 8
+  "38":
+    title: "Квест 38"
+    description: "Сдайте 128 еловых брёвен"
+    material: SPRUCE_LOG
+    amount: 128
+    bonus-percent: 8
+  "39":
+    title: "Квест 39"
+    description: "Сдайте 128 берёзовых брёвен"
+    material: BIRCH_LOG
+    amount: 128
+    bonus-percent: 8
+  "40":
+    title: "Квест 40"
+    description: "Сдайте 128 брёвен тёмного дуба"
+    material: DARK_OAK_LOG
+    amount: 128
+    bonus-percent: 8
+  "41":
+    title: "Квест 41"
+    description: "Сдайте 64 алмаза"
     material: DIAMOND
+    amount: 64
+    bonus-percent: 8
+  "42":
+    title: "Квест 42"
+    description: "Сдайте 64 изумруда"
+    material: EMERALD
+    amount: 64
+    bonus-percent: 8
+  "43":
+    title: "Квест 43"
+    description: "Сдайте 64 осколков аметиста"
+    material: AMETHYST_SHARD
+    amount: 64
+    bonus-percent: 8
+  "44":
+    title: "Квест 44"
+    description: "Сдайте 64 плодов хоруса"
+    material: CHORUS_FRUIT
+    amount: 64
+    bonus-percent: 8
+  "45":
+    title: "Квест 45"
+    description: "Сдайте 32 пчелиных сот"
+    material: HONEYCOMB
+    amount: 32
+    bonus-percent: 8
+  "46":
+    title: "Квест 46"
+    description: "Сдайте 32 слёз гаста"
+    material: GHAST_TEAR
+    amount: 32
+    bonus-percent: 8
+  "47":
+    title: "Квест 47"
+    description: "Сдайте 32 панциря шалкера"
+    material: SHULKER_SHELL
+    amount: 32
+    bonus-percent: 8
+  "48":
+    title: "Квест 48"
+    description: "Сдайте 16 черепов визер-скелета"
+    material: WITHER_SKELETON_SKULL
     amount: 16
+    bonus-percent: 8
+  "49":
+    title: "Квест 49"
+    description: "Сдайте 16 древних обломков"
+    material: ANCIENT_DEBRIS
+    amount: 16
+    bonus-percent: 8
+  "50":
+    title: "Квест 50"
+    description: "Сдайте 16 незеритового лома"
+    material: NETHERITE_SCRAP
+    amount: 16
+    bonus-percent: 8
 
-# Дополнительные предметы (если добавляешь через /buyeradd, они появятся тут)
+# Дополнительные предметы (добавляются через /buyeradd)
 assortment: {}
 
-# Товары Баер-Шопа (добавляются в игре командой /buyershop add <цена>)
+# Товары Баер-Шопа (добавляются через /buyershop add <цена>)
 shop: {}
