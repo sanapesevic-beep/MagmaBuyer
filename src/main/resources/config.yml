@@ -10,307 +10,344 @@ event:
   ends-at: 0
 
 # Квесты для прокачки уровней (до 50 штук).
-# Итоговый множитель цены в плагине жёстко ограничен 5.0x (+400% бонуса) и не влияет на очки.
+# Типы: sell (сдача предмета), kill (убийство моба), walk (бег/ходьба), fly (полёт).
+# Итоговый множитель цены в коде жёстко ограничен 5.0x (+400% бонуса) и не влияет на очки.
 quests:
   "1":
+    type: sell
     title: "Квест 1"
     description: "Сдайте 64 булыжника"
     material: COBBLESTONE
     amount: 64
     bonus-percent: 8
   "2":
+    type: walk
     title: "Квест 2"
-    description: "Сдайте 64 камня"
-    material: STONE
-    amount: 64
+    description: "Пробегите 500 блоков"
+    amount: 500
     bonus-percent: 8
   "3":
+    type: kill
     title: "Квест 3"
-    description: "Сдайте 64 земли"
-    material: DIRT
-    amount: 64
+    description: "Убейте 100 коров"
+    entity: COW
+    amount: 100
     bonus-percent: 8
   "4":
+    type: sell
     title: "Квест 4"
-    description: "Сдайте 64 угля"
-    material: COAL
-    amount: 64
+    description: "Сдайте 192 камня"
+    material: STONE
+    amount: 192
     bonus-percent: 8
   "5":
+    type: fly
     title: "Квест 5"
-    description: "Сдайте 64 меди"
-    material: COPPER_INGOT
-    amount: 64
+    description: "Пролетите 1500 блоков"
+    amount: 1500
     bonus-percent: 8
   "6":
+    type: sell
     title: "Квест 6"
-    description: "Сдайте 64 рудной меди"
-    material: RAW_COPPER
-    amount: 64
+    description: "Сдайте 320 угля"
+    material: COAL
+    amount: 320
     bonus-percent: 8
   "7":
+    type: kill
     title: "Квест 7"
-    description: "Сдайте 64 гравия"
-    material: GRAVEL
-    amount: 64
+    description: "Убейте 250 зомби"
+    entity: ZOMBIE
+    amount: 250
     bonus-percent: 8
   "8":
+    type: walk
     title: "Квест 8"
-    description: "Сдайте 64 песка"
-    material: SAND
-    amount: 64
+    description: "Пробегите 2500 блоков"
+    amount: 2500
     bonus-percent: 8
   "9":
+    type: sell
     title: "Квест 9"
-    description: "Сдайте 64 глубинного сланца"
-    material: DEEPSLATE
-    amount: 64
+    description: "Сдайте 512 земли"
+    material: DIRT
+    amount: 512
     bonus-percent: 8
   "10":
+    type: kill
     title: "Квест 10"
-    description: "Сдайте 64 железа"
-    material: IRON_INGOT
-    amount: 64
+    description: "Убейте 500 скелетов"
+    entity: SKELETON
+    amount: 500
     bonus-percent: 8
   "11":
+    type: sell
     title: "Квест 11"
-    description: "Сдайте 64 золота"
-    material: GOLD_INGOT
-    amount: 64
+    description: "Сдайте 768 меди"
+    material: COPPER_INGOT
+    amount: 768
     bonus-percent: 8
   "12":
+    type: fly
     title: "Квест 12"
-    description: "Сдайте 128 лазурита"
-    material: LAPIS_LAZULI
-    amount: 128
+    description: "Пролетите 5000 блоков"
+    amount: 5000
     bonus-percent: 8
   "13":
+    type: sell
     title: "Квест 13"
-    description: "Сдайте 128 редстоуна"
-    material: REDSTONE
-    amount: 128
+    description: "Сдайте 1024 гравия"
+    material: GRAVEL
+    amount: 1024
     bonus-percent: 8
   "14":
+    type: kill
     title: "Квест 14"
-    description: "Сдайте 128 пшеницы"
-    material: WHEAT
-    amount: 128
+    description: "Убейте 350 пауков"
+    entity: SPIDER
+    amount: 350
     bonus-percent: 8
   "15":
+    type: walk
     title: "Квест 15"
-    description: "Сдайте 128 моркови"
-    material: CARROT
-    amount: 128
+    description: "Пробегите 6000 блоков"
+    amount: 6000
     bonus-percent: 8
   "16":
+    type: sell
     title: "Квест 16"
-    description: "Сдайте 128 картофеля"
-    material: POTATO
-    amount: 128
+    description: "Сдайте 1280 песка"
+    material: SAND
+    amount: 1280
     bonus-percent: 8
   "17":
+    type: sell
     title: "Квест 17"
-    description: "Сдайте 128 свёклы"
-    material: BEETROOT
-    amount: 128
+    description: "Сдайте 1536 глубинного сланца"
+    material: DEEPSLATE
+    amount: 1536
     bonus-percent: 8
   "18":
+    type: kill
     title: "Квест 18"
-    description: "Сдайте 128 тростника"
-    material: SUGAR_CANE
-    amount: 128
+    description: "Убейте 600 криперов"
+    entity: CREEPER
+    amount: 600
     bonus-percent: 8
   "19":
+    type: sell
     title: "Квест 19"
-    description: "Сдайте 128 бамбука"
-    material: BAMBOO
-    amount: 128
+    description: "Сдайте 1792 железа"
+    material: IRON_INGOT
+    amount: 1792
     bonus-percent: 8
   "20":
+    type: fly
     title: "Квест 20"
-    description: "Сдайте 128 кактусов"
-    material: CACTUS
-    amount: 128
+    description: "Пролетите 12000 блоков"
+    amount: 12000
     bonus-percent: 8
   "21":
+    type: sell
     title: "Квест 21"
-    description: "Сдайте 128 незер-нароста"
-    material: NETHER_WART
-    amount: 128
+    description: "Сдайте 2048 золота"
+    material: GOLD_INGOT
+    amount: 2048
     bonus-percent: 8
   "22":
+    type: kill
     title: "Квест 22"
-    description: "Сдайте 128 тыкв"
-    material: PUMPKIN
-    amount: 128
+    description: "Убейте 1000 скелетов"
+    entity: SKELETON
+    amount: 1000
     bonus-percent: 8
   "23":
+    type: walk
     title: "Квест 23"
-    description: "Сдайте 128 какао-бобов"
-    material: COCOA_BEANS
-    amount: 128
+    description: "Пробегите 15000 блоков"
+    amount: 15000
     bonus-percent: 8
   "24":
+    type: sell
     title: "Квест 24"
-    description: "Сдайте 128 ламинарии"
-    material: KELP
-    amount: 128
+    description: "Сдайте 2304 лазурита"
+    material: LAPIS_LAZULI
+    amount: 2304
     bonus-percent: 8
   "25":
+    type: sell
     title: "Квест 25"
-    description: "Сдайте 128 гнилой плоти"
-    material: ROTTEN_FLESH
-    amount: 128
+    description: "Сдайте 2560 редстоуна"
+    material: REDSTONE
+    amount: 2560
     bonus-percent: 8
-  "26":
+      "26":
+    type: kill
     title: "Квест 26"
-    description: "Сдайте 128 костей"
-    material: BONE
-    amount: 128
+    description: "Убейте 800 зомби"
+    entity: ZOMBIE
+    amount: 800
     bonus-percent: 8
   "27":
+    type: fly
     title: "Квест 27"
-    description: "Сдайте 128 стрел"
-    material: ARROW
-    amount: 128
+    description: "Пролетите 25000 блоков"
+    amount: 25000
     bonus-percent: 8
   "28":
+    type: sell
     title: "Квест 28"
-    description: "Сдайте 128 нитей"
-    material: STRING
-    amount: 128
+    description: "Сдайте 2816 пшеницы"
+    material: WHEAT
+    amount: 2816
     bonus-percent: 8
   "29":
+    type: sell
     title: "Квест 29"
-    description: "Сдайте 128 кожи"
-    material: LEATHER
-    amount: 128
+    description: "Сдайте 3072 моркови"
+    material: CARROT
+    amount: 3072
     bonus-percent: 8
   "30":
+    type: walk
     title: "Квест 30"
-    description: "Сдайте 128 перьев"
-    material: FEATHER
-    amount: 128
+    description: "Пробегите 30000 блоков"
+    amount: 30000
     bonus-percent: 8
   "31":
+    type: kill
     title: "Квест 31"
-    description: "Сдайте 64 пороха"
-    material: GUNPOWDER
-    amount: 64
+    description: "Убейте 1200 скелетов"
+    entity: SKELETON
+    amount: 1200
     bonus-percent: 8
   "32":
+    type: sell
     title: "Квест 32"
-    description: "Сдайте 64 сгустков слизи"
-    material: SLIME_BALL
-    amount: 64
+    description: "Сдайте 3328 картофеля"
+    material: POTATO
+    amount: 3328
     bonus-percent: 8
   "33":
+    type: sell
     title: "Квест 33"
-    description: "Сдайте 64 сгустков магмы"
-    material: MAGMA_CREAM
-    amount: 64
+    description: "Сдайте 3584 тростника"
+    material: SUGAR_CANE
+    amount: 3584
     bonus-percent: 8
   "34":
+    type: fly
     title: "Квест 34"
-    description: "Сдайте 64 огненных стержня"
-    material: BLAZE_ROD
-    amount: 64
+    description: "Пролетите 50000 блоков"
+    amount: 50000
     bonus-percent: 8
   "35":
+    type: kill
     title: "Квест 35"
-    description: "Сдайте 64 вихревых стержня"
-    material: BREEZE_ROD
-    amount: 64
+    description: "Убейте 900 ифритов"
+    entity: BLAZE
+    amount: 900
     bonus-percent: 8
   "36":
+    type: sell
     title: "Квест 36"
-    description: "Сдайте 128 обсидиана"
+    description: "Сдайте 3840 обсидиана"
     material: OBSIDIAN
-    amount: 128
+    amount: 3840
     bonus-percent: 8
   "37":
+    type: walk
     title: "Квест 37"
-    description: "Сдайте 128 дубовых брёвен"
-    material: OAK_LOG
-    amount: 128
+    description: "Пробегите 60000 блоков"
+    amount: 60000
     bonus-percent: 8
   "38":
+    type: sell
     title: "Квест 38"
-    description: "Сдайте 128 еловых брёвен"
-    material: SPRUCE_LOG
-    amount: 128
+    description: "Сдайте 4096 дубовых брёвен"
+    material: OAK_LOG
+    amount: 4096
     bonus-percent: 8
   "39":
+    type: kill
     title: "Квест 39"
-    description: "Сдайте 128 берёзовых брёвен"
-    material: BIRCH_LOG
-    amount: 128
+    description: "Убейте 1500 зомби"
+    entity: ZOMBIE
+    amount: 1500
     bonus-percent: 8
   "40":
+    type: sell
     title: "Квест 40"
-    description: "Сдайте 128 брёвен тёмного дуба"
-    material: DARK_OAK_LOG
-    amount: 128
+    description: "Сдайте 4352 еловых брёвен"
+    material: SPRUCE_LOG
+    amount: 4352
     bonus-percent: 8
   "41":
+    type: fly
     title: "Квест 41"
-    description: "Сдайте 64 алмаза"
-    material: DIAMOND
-    amount: 64
+    description: "Пролетите 100000 блоков"
+    amount: 100000
     bonus-percent: 8
   "42":
+    type: sell
     title: "Квест 42"
-    description: "Сдайте 64 изумруда"
-    material: EMERALD
-    amount: 64
+    description: "Сдайте 4608 алмазов"
+    material: DIAMOND
+    amount: 4608
     bonus-percent: 8
   "43":
+    type: kill
     title: "Квест 43"
-    description: "Сдайте 64 осколков аметиста"
-    material: AMETHYST_SHARD
-    amount: 64
+    description: "Убейте 1800 скелетов"
+    entity: SKELETON
+    amount: 1800
     bonus-percent: 8
   "44":
+    type: sell
     title: "Квест 44"
-    description: "Сдайте 64 плодов хоруса"
-    material: CHORUS_FRUIT
-    amount: 64
+    description: "Сдайте 4864 изумруда"
+    material: EMERALD
+    amount: 4864
     bonus-percent: 8
   "45":
+    type: walk
     title: "Квест 45"
-    description: "Сдайте 32 пчелиных сот"
-    material: HONEYCOMB
-    amount: 32
+    description: "Пробегите 120000 блоков"
+    amount: 120000
     bonus-percent: 8
   "46":
+    type: sell
     title: "Квест 46"
-    description: "Сдайте 32 слёз гаста"
-    material: GHAST_TEAR
-    amount: 32
+    description: "Сдайте 5120 осколков аметиста"
+    material: AMETHYST_SHARD
+    amount: 5120
     bonus-percent: 8
   "47":
+    type: kill
     title: "Квест 47"
-    description: "Сдайте 32 панциря шалкера"
-    material: SHULKER_SHELL
-    amount: 32
+    description: "Убейте 1200 эндерменов"
+    entity: ENDERMAN
+    amount: 1200
     bonus-percent: 8
   "48":
+    type: sell
     title: "Квест 48"
-    description: "Сдайте 16 черепов визер-скелета"
-    material: WITHER_SKELETON_SKULL
-    amount: 16
+    description: "Сдайте 5376 плодов хоруса"
+    material: CHORUS_FRUIT
+    amount: 5376
     bonus-percent: 8
   "49":
+    type: fly
     title: "Квест 49"
-    description: "Сдайте 16 древних обломков"
-    material: ANCIENT_DEBRIS
-    amount: 16
+    description: "Пролетите 200000 блоков"
+    amount: 200000
     bonus-percent: 8
   "50":
+    type: sell
     title: "Квест 50"
-    description: "Сдайте 16 незеритового лома"
+    description: "Сдайте 5632 незеритового лома"
     material: NETHERITE_SCRAP
-    amount: 16
+    amount: 5632
     bonus-percent: 8
 
 # Дополнительные предметы (добавляются через /buyeradd)
