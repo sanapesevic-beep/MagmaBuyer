@@ -5,17 +5,21 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.Statistic;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -32,12 +36,22 @@ import java.util.*;
 
 public class MagmaBuyer extends JavaPlugin implements Listener {
 
-    private record QuestSpec(int level, String title, String description, Material material, int amount, double bonusPercent) {}
+    private record QuestSpec(
+            int level,
+            String type,
+            String title,
+            String description,
+            Material material,
+            EntityType entityType,
+            int amount,
+            double bonusPercent
+    ) {}
 
     private Economy econ;
     private File playersFile;
     private FileConfiguration playersConfig;
     private BukkitTask autoSellTask;
+    private BukkitTask questTrackTask;
 
     private final Map<Material, Double> mineItems = new LinkedHashMap<>();
     private final Map<Material, Double> blockItems = new LinkedHashMap<>();
@@ -82,16 +96,19 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             } else {
                 getLogger().info("[MagmaBuyer] Экономика подключена (" + econ.getName() + ")!");
             }
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                syncStatBaselines(p);
+            }
         }, 40L);
 
         autoSellTask = Bukkit.getScheduler().runTaskTimer(this, this::tickAutoSell, 20L, 20L);
+        questTrackTask = Bukkit.getScheduler().runTaskTimer(this, this::tickMovementQuests, 40L, 40L);
     }
 
     @Override
     public void onDisable() {
-        if (autoSellTask != null) {
-            autoSellTask.cancel();
-        }
+        if (autoSellTask != null) autoSellTask.cancel();
+        if (questTrackTask != null) questTrackTask.cancel();
         savePlayers();
     }
 
@@ -237,19 +254,46 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
                 if (targetLevel < 1 || targetLevel > MAX_QUEST_LEVELS) continue;
                 ConfigurationSection qSec = sec.getConfigurationSection(key);
                 if (qSec == null) continue;
-                Material mat = Material.matchMaterial(qSec.getString("material", ""));
+
+                String type = qSec.getString("type", "sell").toLowerCase(Locale.ROOT);
                 int amount = Math.max(1, qSec.getInt("amount", 1));
-                if (mat == null) continue;
-                String title = qSec.getString("title", "Уровень " + targetLevel);
-                String desc = qSec.getString("description", "Сдайте " + amount + " " + ruNames.getOrDefault(mat, mat.name()));
                 double bonusPercent = Math.max(0.0, qSec.getDouble("bonus-percent", 8.0));
-                questsByLevel.put(targetLevel, new QuestSpec(targetLevel, title, desc, mat, amount, bonusPercent));
+
+                Material mat = null;
+                if ("sell".equals(type)) {
+                    mat = Material.matchMaterial(qSec.getString("material", ""));
+                    if (mat == null) continue;
+                }
+
+                EntityType entityType = null;
+                if ("kill".equals(type)) {
+                    String entityName = qSec.getString("entity", "");
+                    try {
+                        entityType = EntityType.valueOf(entityName.toUpperCase(Locale.ROOT));
+                    } catch (IllegalArgumentException ignored) {
+                        continue;
+                    }
+                }
+
+                String defaultTitle = "Уровень " + targetLevel;
+                String defaultDesc = switch (type) {
+                    case "kill" -> "Убейте " + amount + " " + (entityType != null ? entityType.name() : "мобов");
+                    case "walk" -> "Пройдите/пробегите " + amount + " блоков";
+                    case "fly" -> "Пролетите " + amount + " блоков";
+                    default -> "Сдайте " + amount + " " + (mat != null ? ruNames.getOrDefault(mat, mat.name()) : "ресурсов");
+                };
+
+                String title = qSec.getString("title", defaultTitle);
+                String desc = qSec.getString("description", defaultDesc);
+
+                questsByLevel.put(targetLevel, new QuestSpec(
+                        targetLevel, type, title, desc, mat, entityType, amount, bonusPercent
+                ));
             } catch (NumberFormatException ignored) {
             }
         }
     }
-
-    private int getMaxLevel() {
+        private int getMaxLevel() {
         if ("quests".equals(upgradeMode)) {
             int maxKey = questsByLevel.keySet().stream().mapToInt(Integer::intValue).max().orElse(0);
             return Math.min(MAX_QUEST_LEVELS, Math.max(1, maxKey));
@@ -367,7 +411,8 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             reg(mobItems, wool, "Шерсть", 3.00, 2.50);
         }
     }
-        private int getUpgradeLevel(UUID uuid) { return playersConfig.getInt(uuid + ".level", 0); }
+
+    private int getUpgradeLevel(UUID uuid) { return playersConfig.getInt(uuid + ".level", 0); }
 
     private double getMultiplier(UUID uuid) {
         int lvl = Math.max(0, getUpgradeLevel(uuid));
@@ -375,9 +420,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         if ("quests".equals(upgradeMode) && !questsByLevel.isEmpty()) {
             for (int i = 1; i <= lvl; i++) {
                 QuestSpec spec = questsByLevel.get(i);
-                if (spec != null) {
-                    bonusSum += Math.max(0.0, spec.bonusPercent());
-                }
+                if (spec != null) bonusSum += Math.max(0.0, spec.bonusPercent());
             }
         } else {
             bonusSum = lvl * 10.0;
@@ -398,18 +441,92 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         setPoints(uuid, getPoints(uuid) + amount);
     }
 
-    private void addQuestProgress(UUID uuid, Map<Material, Integer> soldByMat) {
+    private void addQuestProgressAmount(UUID uuid, int delta) {
+        if (delta <= 0) return;
         int nextLvl = getUpgradeLevel(uuid) + 1;
         QuestSpec spec = questsByLevel.get(nextLvl);
         if (spec == null) return;
-        int added = soldByMat.getOrDefault(spec.material(), 0);
-        if (added <= 0) return;
-        int updated = Math.min(spec.amount(), getQuestProgress(uuid) + added);
+        int updated = Math.min(spec.amount(), getQuestProgress(uuid) + delta);
         playersConfig.set(uuid + ".quest_progress", updated);
         savePlayers();
     }
 
-    private boolean isAutoSellEnabled(UUID uuid) { return playersConfig.getBoolean(uuid + ".autosell.enabled", false); }
+    private void addQuestProgress(UUID uuid, Map<Material, Integer> soldByMat) {
+        int nextLvl = getUpgradeLevel(uuid) + 1;
+        QuestSpec spec = questsByLevel.get(nextLvl);
+        if (spec == null || !"sell".equals(spec.type()) || spec.material() == null) return;
+        addQuestProgressAmount(uuid, soldByMat.getOrDefault(spec.material(), 0));
+    }
+
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent e) {
+        syncStatBaselines(e.getPlayer());
+    }
+
+    private void syncStatBaselines(Player p) {
+        UUID uuid = p.getUniqueId();
+        long walkCm = getWalkCm(p);
+        long flyCm = getFlyCm(p);
+        if (!playersConfig.contains(uuid + ".stats.walk_cm")) {
+            playersConfig.set(uuid + ".stats.walk_cm", walkCm);
+        }
+        if (!playersConfig.contains(uuid + ".stats.fly_cm")) {
+            playersConfig.set(uuid + ".stats.fly_cm", flyCm);
+        }
+        savePlayers();
+    }
+
+    private long getWalkCm(Player p) {
+        return (long) p.getStatistic(Statistic.WALK_ONE_CM) + (long) p.getStatistic(Statistic.SPRINT_ONE_CM);
+    }
+
+    private long getFlyCm(Player p) {
+        return (long) p.getStatistic(Statistic.AVIATE_ONE_CM);
+    }
+
+    private void tickMovementQuests() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            UUID uuid = p.getUniqueId();
+            long walkCm = getWalkCm(p);
+            long flyCm = getFlyCm(p);
+
+            long prevWalk = playersConfig.getLong(uuid + ".stats.walk_cm", walkCm);
+            long prevFly = playersConfig.getLong(uuid + ".stats.fly_cm", flyCm);
+
+            long deltaWalkCm = Math.max(0L, walkCm - prevWalk);
+            long deltaFlyCm = Math.max(0L, flyCm - prevFly);
+
+            playersConfig.set(uuid + ".stats.walk_cm", walkCm);
+            playersConfig.set(uuid + ".stats.fly_cm", flyCm);
+
+            int nextLvl = getUpgradeLevel(uuid) + 1;
+            QuestSpec spec = questsByLevel.get(nextLvl);
+            if (spec != null) {
+                if ("walk".equals(spec.type()) && deltaWalkCm >= 100L) {
+                    int blocks = (int) (deltaWalkCm / 100L);
+                    addQuestProgressAmount(uuid, blocks);
+                } else if ("fly".equals(spec.type()) && deltaFlyCm >= 100L) {
+                    int blocks = (int) (deltaFlyCm / 100L);
+                    addQuestProgressAmount(uuid, blocks);
+                }
+            }
+        }
+        savePlayers();
+    }
+
+    @EventHandler
+    public void onEntityDeath(EntityDeathEvent e) {
+        Player killer = e.getEntity().getKiller();
+        if (killer == null) return;
+        UUID uuid = killer.getUniqueId();
+        int nextLvl = getUpgradeLevel(uuid) + 1;
+        QuestSpec spec = questsByLevel.get(nextLvl);
+        if (spec == null || !"kill".equals(spec.type()) || spec.entityType() == null) return;
+        if (e.getEntityType() == spec.entityType()) {
+            addQuestProgressAmount(uuid, 1);
+        }
+    }
+        private boolean isAutoSellEnabled(UUID uuid) { return playersConfig.getBoolean(uuid + ".autosell.enabled", false); }
     private boolean isItemAutoSell(UUID uuid, Material mat) { return playersConfig.getBoolean(uuid + ".autosell.items." + mat.name(), false); }
 
     private void tickAutoSell() {
@@ -519,7 +636,16 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
                 upgLore.add("&7Награда: &a+" + fmt.format(spec.bonusPercent()) + "% &7к цене");
                 upgLore.add("&7Прогресс: &e" + progress + " / " + spec.amount());
                 upgLore.add("");
-                upgLore.add(ready ? "&aНажмите, чтобы забрать уровень!" : "&7Сдавайте нужный ресурс для прогресса.");
+                if (ready) {
+                    upgLore.add("&aНажмите, чтобы забрать уровень!");
+                } else {
+                    upgLore.add(switch (spec.type()) {
+                        case "kill" -> "&7Убивайте нужных мобов для прогресса.";
+                        case "walk" -> "&7Двигайтесь пешком/бегом для прогресса.";
+                        case "fly" -> "&7Летайте для прогресса.";
+                        default -> "&7Сдавайте нужный ресурс для прогресса.";
+                    });
+                }
             } else {
                 upgLore.add("&7Квест для уровня " + (lvl + 1) + " не задан в config.yml.");
             }
@@ -803,6 +929,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             }
             playersConfig.set(uuid + ".level", lvl + 1);
             playersConfig.set(uuid + ".quest_progress", 0);
+            syncStatBaselines(p);
             savePlayers();
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
             p.sendMessage(PREFIX + color("&aКвест выполнен! Множитель скупщика Magma повышен до &6" + fmt.format(getMultiplier(uuid)) + "x&a!"));
@@ -1060,8 +1187,9 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             }
             item.setItemMeta(meta);
         }
-        return item;
+               return item;
     }
+
     private String color(String s) {
         return ChatColor.translateAlternateColorCodes('&', s);
     }
