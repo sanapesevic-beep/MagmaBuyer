@@ -65,6 +65,8 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
 
     private final Set<UUID> sellingGuiPlayers = new HashSet<>();
     private final Set<UUID> autoProcessingPlayers = new HashSet<>();
+    private final Set<UUID> questNotifiedPlayers = new HashSet<>();
+    private final Map<UUID, Long> buyerHintCooldown = new HashMap<>();
 
     private final DecimalFormat fmt = new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.US));
 
@@ -446,9 +448,20 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         int nextLvl = getUpgradeLevel(uuid) + 1;
         QuestSpec spec = questsByLevel.get(nextLvl);
         if (spec == null) return;
-        int updated = Math.min(spec.amount(), getQuestProgress(uuid) + delta);
+
+        int prev = getQuestProgress(uuid);
+        int updated = Math.min(spec.amount(), prev + delta);
         playersConfig.set(uuid + ".quest_progress", updated);
         savePlayers();
+
+        if (prev < spec.amount() && updated >= spec.amount() && questNotifiedPlayers.add(uuid)) {
+            Player p = Bukkit.getPlayer(uuid);
+            if (p != null && p.isOnline()) {
+                p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1.1f);
+                p.sendMessage(PREFIX + color("&aПоздравляю! Ты выполнил квест и можешь двигаться дальше &6+"
+                        + fmt.format(spec.bonusPercent()) + "% &aк твоему множителю!"));
+            }
+        }
     }
 
     private void addQuestProgress(UUID uuid, Map<Material, Integer> soldByMat) {
@@ -503,11 +516,9 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             QuestSpec spec = questsByLevel.get(nextLvl);
             if (spec != null) {
                 if ("walk".equals(spec.type()) && deltaWalkCm >= 100L) {
-                    int blocks = (int) (deltaWalkCm / 100L);
-                    addQuestProgressAmount(uuid, blocks);
+                    addQuestProgressAmount(uuid, (int) (deltaWalkCm / 100L));
                 } else if ("fly".equals(spec.type()) && deltaFlyCm >= 100L) {
-                    int blocks = (int) (deltaFlyCm / 100L);
-                    addQuestProgressAmount(uuid, blocks);
+                    addQuestProgressAmount(uuid, (int) (deltaFlyCm / 100L));
                 }
             }
         }
@@ -526,7 +537,8 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             addQuestProgressAmount(uuid, 1);
         }
     }
-        private boolean isAutoSellEnabled(UUID uuid) { return playersConfig.getBoolean(uuid + ".autosell.enabled", false); }
+
+    private boolean isAutoSellEnabled(UUID uuid) { return playersConfig.getBoolean(uuid + ".autosell.enabled", false); }
     private boolean isItemAutoSell(UUID uuid, Material mat) { return playersConfig.getBoolean(uuid + ".autosell.items." + mat.name(), false); }
 
     private void tickAutoSell() {
@@ -580,6 +592,42 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
                 }
             } finally {
                 autoProcessingPlayers.remove(uuid);
+            }
+        }
+    }
+        private void sendBuyerHints(Player p) {
+        if (!p.isOp()) return;
+
+        UUID uuid = p.getUniqueId();
+        int lvl = getUpgradeLevel(uuid);
+        int maxLvl = getMaxLevel();
+        double mult = getMultiplier(uuid);
+        double points = getPoints(uuid);
+        QuestSpec spec = questsByLevel.get(lvl + 1);
+
+        String statusBar = (lvl >= maxLvl || mult >= MAX_PRICE_MULTIPLIER)
+                ? "&6Множитель макс. (" + fmt.format(mult) + "x) &8| &e" + fmt.format(points) + " ★"
+                : (spec != null
+                    ? "&eКвест " + (lvl + 1) + ": &f" + getQuestProgress(uuid) + "/" + spec.amount()
+                        + " &8| &6" + fmt.format(mult) + "x &8| &e" + fmt.format(points) + " ★"
+                    : "&6" + fmt.format(mult) + "x &8| &e" + fmt.format(points) + " ★");
+        p.sendActionBar(color(statusBar));
+
+        long now = System.currentTimeMillis();
+        if (now < buyerHintCooldown.getOrDefault(uuid, 0L)) return;
+        buyerHintCooldown.put(uuid, now + 45_000L);
+
+        p.sendMessage(PREFIX + color("&7Положи предметы в верхние слоты и жми &aизумрудный блок &7для продажи."));
+        if (lvl >= maxLvl || mult >= MAX_PRICE_MULTIPLIER) {
+            p.sendMessage(PREFIX + color("&6У тебя максимальный множитель цены 5.0x &7(очки продолжают копиться)."));
+        } else if (spec != null) {
+            int progress = getQuestProgress(uuid);
+            if (progress >= spec.amount()) {
+                p.sendMessage(PREFIX + color("&aКвест готов! Нажми &6огненный порошок &7в меню, чтобы забрать &a+"
+                        + fmt.format(spec.bonusPercent()) + "%&a."));
+            } else {
+                p.sendMessage(PREFIX + color("&7Текущий квест: &f" + spec.description()
+                        + " &e(" + progress + "/" + spec.amount() + ") &8| &a+" + fmt.format(spec.bonusPercent()) + "%"));
             }
         }
     }
@@ -664,6 +712,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
                 "&7по категориям, цену и очки."));
 
         sellingGuiPlayers.add(uuid);
+        sendBuyerHints(p);
         p.openInventory(inv);
     }
 
@@ -702,8 +751,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
 
     public void openAutoSellMenu(Player p) {
         Inventory inv = Bukkit.createInventory(null, 27, TITLE_AUTO);
-        UUID uuid = p.getUniqueId();
-        boolean autoOn = isAutoSellEnabled(uuid);
+        boolean autoOn = isAutoSellEnabled(p.getUniqueId());
 
         inv.setItem(10, createItem(Material.DIAMOND_PICKAXE, "&6&lАвтопродажа: Шахта", "&7Выбрать ресурсы из шахты"));
         inv.setItem(12, createItem(Material.MAGMA_BLOCK, "&c&lАвтопродажа: Блоки", "&7Выбрать блоки для автопродажи"));
@@ -929,6 +977,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             }
             playersConfig.set(uuid + ".level", lvl + 1);
             playersConfig.set(uuid + ".quest_progress", 0);
+            questNotifiedPlayers.remove(uuid);
             syncStatBaselines(p);
             savePlayers();
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
@@ -998,6 +1047,21 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         openMainMenu(p);
     }
 
+    private void resetPlayerBuyerData(UUID uuid) {
+        playersConfig.set(uuid + ".level", 0);
+        playersConfig.set(uuid + ".quest_progress", 0);
+        playersConfig.set(uuid + ".points", 0.0);
+        playersConfig.set(uuid + ".stats.walk_cm", 0L);
+        playersConfig.set(uuid + ".stats.fly_cm", 0L);
+        questNotifiedPlayers.remove(uuid);
+
+        Player online = Bukkit.getPlayer(uuid);
+        if (online != null && online.isOnline()) {
+            playersConfig.set(uuid + ".stats.walk_cm", getWalkCm(online));
+            playersConfig.set(uuid + ".stats.fly_cm", getFlyCm(online));
+        }
+    }
+
     @EventHandler
     public void onInventoryClose(InventoryCloseEvent e) {
         if (e.getView().getTitle().equals(TITLE_MAIN) && e.getPlayer() instanceof Player p) {
@@ -1011,6 +1075,8 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         UUID uuid = e.getPlayer().getUniqueId();
         sellingGuiPlayers.remove(uuid);
         autoProcessingPlayers.remove(uuid);
+        questNotifiedPlayers.remove(uuid);
+        buyerHintCooldown.remove(uuid);
     }
 
     private void returnItemsToPlayer(Player p, Inventory inv) {
@@ -1045,13 +1111,45 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             return;
         }
 
+        if (cmd.equals("/buyerreset")) {
+            e.setCancelled(true);
+            if (!p.isOp() && !p.hasPermission("magmabuyer.admin")) { p.sendMessage(PREFIX + color("&cНужны права OP!")); return; }
+            if (args.length < 2) {
+                p.sendMessage(PREFIX + color("&cИспользование: /buyerreset <игрок> или /buyerreset all confirm"));
+                return;
+            }
+            if (args[1].equalsIgnoreCase("all")) {
+                if (args.length < 3 || !args[2].equalsIgnoreCase("confirm")) {
+                    p.sendMessage(PREFIX + color("&cПодтвердите сброс всем: &e/buyerreset all confirm"));
+                    return;
+                }
+                for (String key : new HashSet<>(playersConfig.getKeys(false))) {
+                    try { resetPlayerBuyerData(UUID.fromString(key)); } catch (IllegalArgumentException ignored) {}
+                }
+                for (Player online : Bukkit.getOnlinePlayers()) resetPlayerBuyerData(online.getUniqueId());
+                savePlayers();
+                Bukkit.broadcastMessage(PREFIX + color("&eПрогресс квестов и очки скупщика Magma сброшены всем игрокам!"));
+                return;
+            }
+            Player target = Bukkit.getPlayerExact(args[1]);
+            UUID targetUuid = target != null ? target.getUniqueId() : null;
+            if (targetUuid == null) {
+                try { targetUuid = UUID.fromString(args[1]); } catch (IllegalArgumentException ex) {
+                    p.sendMessage(PREFIX + color("&cИгрок не в сети (или укажите UUID)."));
+                    return;
+                }
+            }
+            resetPlayerBuyerData(targetUuid);
+            savePlayers();
+            p.sendMessage(PREFIX + color("&aКвесты и очки скупщика сброшены для &f" + args[1] + "&a!"));
+            return;
+        }
+
         if (cmd.equals("/buyerevent")) {
             e.setCancelled(true);
             if (!p.isOp() && !p.hasPermission("magmabuyer.admin")) { p.sendMessage(PREFIX + color("&cНужны права OP!")); return; }
             if (args.length >= 2 && args[1].equalsIgnoreCase("stop")) {
-                eventMoneyMult = 1.0;
-                eventPointsMult = 1.0;
-                eventEndsAt = 0L;
+                eventMoneyMult = 1.0; eventPointsMult = 1.0; eventEndsAt = 0L;
                 saveEventSettings();
                 Bukkit.broadcastMessage(PREFIX + color("&eИвент скупщика Magma завершён."));
                 return;
@@ -1060,24 +1158,16 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
                 p.sendMessage(PREFIX + color("&cИспользование: /buyerevent <money|points> <множитель> <минуты> или /buyerevent stop"));
                 return;
             }
-            double mult;
-            int minutes;
-            try {
-                mult = Double.parseDouble(args[2]);
-                minutes = Integer.parseInt(args[3]);
-            } catch (NumberFormatException ex) {
-                p.sendMessage(PREFIX + color("&cНеверные числа!"));
-                return;
-            }
+            double mult; int minutes;
+            try { mult = Double.parseDouble(args[2]); minutes = Integer.parseInt(args[3]); }
+            catch (NumberFormatException ex) { p.sendMessage(PREFIX + color("&cНеверные числа!")); return; }
             eventEndsAt = System.currentTimeMillis() + minutes * 60_000L;
             if (args[1].equalsIgnoreCase("money")) {
-                eventMoneyMult = Math.max(0.1, mult);
-                saveEventSettings();
-                Bukkit.broadcastMessage(PREFIX + color("&6Запущен ивент скупщика: &aмонеты " + fmt.format(eventMoneyMult) + "x &7на " + minutes + " мин."));
+                eventMoneyMult = Math.max(0.1, mult); saveEventSettings();
+                Bukkit.broadcastMessage(PREFIX + color("&6Ивент скупщика: &aмонеты " + fmt.format(eventMoneyMult) + "x &7на " + minutes + " мин."));
             } else if (args[1].equalsIgnoreCase("points")) {
-                eventPointsMult = Math.max(0.0, mult);
-                saveEventSettings();
-                Bukkit.broadcastMessage(PREFIX + color("&6Запущен ивент скупщика: &eочки " + fmt.format(eventPointsMult) + "x &7на " + minutes + " мин."));
+                eventPointsMult = Math.max(0.0, mult); saveEventSettings();
+                Bukkit.broadcastMessage(PREFIX + color("&6Ивент скупщика: &eочки " + fmt.format(eventPointsMult) + "x &7на " + minutes + " мин."));
             } else {
                 p.sendMessage(PREFIX + color("&cТип ивента: money или points"));
             }
@@ -1087,10 +1177,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         if (cmd.equals("/buyerpoints")) {
             e.setCancelled(true);
             if (!p.isOp() && !p.hasPermission("magmabuyer.admin")) { p.sendMessage(PREFIX + color("&cНужны права OP!")); return; }
-            if (args.length < 4) {
-                p.sendMessage(PREFIX + color("&cИспользование: /buyerpoints <give|take|set> <игрок> <число>"));
-                return;
-            }
+            if (args.length < 4) { p.sendMessage(PREFIX + color("&cИспользование: /buyerpoints <give|take|set> <игрок> <число>")); return; }
             Player target = Bukkit.getPlayerExact(args[2]);
             if (target == null) { p.sendMessage(PREFIX + color("&cИгрок не в сети!")); return; }
             double val;
@@ -1124,8 +1211,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             getConfig().set("assortment." + catKey + "." + hand.getType().name() + ".points", pts);
             getConfig().set("assortment." + catKey + "." + hand.getType().name() + ".name", customName);
             saveConfig();
-            p.sendMessage(PREFIX + color("&aПредмет &6" + customName + " &aдобавлен в &e" + catKey
-                    + " &aза &6" + fmt.format(price) + " монет &7(+" + fmt.format(pts) + " очков)&a!"));
+            p.sendMessage(PREFIX + color("&aПредмет &6" + customName + " &aдобавлен в &e" + catKey + " &aза &6" + fmt.format(price) + " монет&a!"));
             return;
         }
 
@@ -1148,6 +1234,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
         if (cmd.equals("/buyershop")) {
             e.setCancelled(true);
             if (!p.isOp() && !p.hasPermission("magmabuyer.admin")) { p.sendMessage(PREFIX + color("&cНужны права OP!")); return; }
+                       if (!p.isOp() && !p.hasPermission("magmabuyer.admin")) { p.sendMessage(PREFIX + color("&cНужны права OP!")); return; }
             if (args.length >= 3 && args[1].equalsIgnoreCase("add")) {
                 ItemStack hand = p.getInventory().getItemInMainHand();
                 if (hand.getType() == Material.AIR) { p.sendMessage(PREFIX + color("&cВозьмите предмет в руку!")); return; }
@@ -1187,7 +1274,7 @@ public class MagmaBuyer extends JavaPlugin implements Listener {
             }
             item.setItemMeta(meta);
         }
-               return item;
+        return item;
     }
 
     private String color(String s) {
