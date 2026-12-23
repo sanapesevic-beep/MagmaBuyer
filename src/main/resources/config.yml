@@ -291,9 +291,9 @@ quests:
   "42":
     type: sell
     title: "Квест 42"
-    description: "Сдайте 4608 алмазов"
+    description: "Сдайте 512 алмазов"
     material: DIAMOND
-    amount: 4608
+    amount: 512
     bonus-percent: 8
   "43":
     type: kill
@@ -305,9 +305,9 @@ quests:
   "44":
     type: sell
     title: "Квест 44"
-    description: "Сдайте 4864 изумруда"
+    description: "Сдайте 768 изумрудов"
     material: EMERALD
-    amount: 4864
+    amount: 768
     bonus-percent: 8
   "45":
     type: walk
@@ -318,9 +318,9 @@ quests:
   "46":
     type: sell
     title: "Квест 46"
-    description: "Сдайте 5120 осколков аметиста"
+    description: "Сдайте 1024 осколков аметиста"
     material: AMETHYST_SHARD
-    amount: 5120
+    amount: 1024
     bonus-percent: 8
   "47":
     type: kill
@@ -332,9 +332,9 @@ quests:
   "48":
     type: sell
     title: "Квест 48"
-    description: "Сдайте 5376 плодов хоруса"
+    description: "Сдайте 1536 плодов хоруса"
     material: CHORUS_FRUIT
-    amount: 5376
+    amount: 1536
     bonus-percent: 8
   "49":
     type: fly
@@ -345,9 +345,9 @@ quests:
   "50":
     type: sell
     title: "Квест 50"
-    description: "Сдайте 5632 незеритового лома"
-    material: NETHERITE_SCRAP
-    amount: 5632
+    description: "Сдайте 128 незеритовых слитков"
+    material: NETHERITE_INGOT
+    amount: 128
     bonus-percent: 8
 
 # Дополнительные предметы (добавляются через /buyeradd)
